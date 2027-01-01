@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { renderModel } from "../src/catalog.ts";
 import {
+  couponPercentLeft,
   formatModelTable,
+  formatPercent,
   formatRp,
   formatRpWhole,
   formatStatus,
@@ -11,6 +13,7 @@ import {
   microIdrToRp,
   modelCostSummary,
   thinkingSummary,
+  windowPercentLeft,
 } from "../src/format.ts";
 import type { StatusInput } from "../src/format.ts";
 import type { Balance, KenariModelSpec, PiModel, Quota } from "../src/types.ts";
@@ -126,11 +129,28 @@ describe("formatStatus", () => {
     const lines = formatStatus({ ...base, balance, quota, errors: ["balance: boom"], warnings: ["stale snapshot"] });
     assert.ok(lines.includes("  balance: Rp 20 available · Rp 25 balance · Rp 5 reserved"));
     assert.ok(lines.includes("  plan: Pro"));
-    assert.ok(lines.includes("  5h: Rp 40.000 left / Rp 50.000 · Rp 10.000 used · resets 2027-01-02T00:00:00Z"));
-    assert.ok(lines.includes("  week: Rp 500 left · Rp 500 used"));
-    assert.ok(lines.includes("  coupon Promo: Rp 9.000 left · Rp 1.000 used · a, b · expires 2027-02-01"));
+    assert.ok(lines.includes("  5h: Rp 40.000 left / Rp 50.000 (80% left) · Rp 10.000 used · resets 2027-01-02T00:00:00Z"));
+    assert.ok(lines.includes("  week: Rp 500 left (50% left) · Rp 500 used"));
+    assert.ok(lines.includes("  coupon Promo: Rp 9.000 left (90% left) · Rp 1.000 used · a, b · expires 2027-02-01"));
     assert.ok(lines.includes("  ! balance: boom"));
     assert.ok(lines.includes("  warning: stale snapshot"));
+  });
+
+  test("quota percentages left prefer used_frac, then budget, then used+remaining", () => {
+    assert.equal(windowPercentLeft({ used_rp: 10_000, remaining_rp: 40_000, resets_at: "", budget_rp: 50_000, used_frac: 0.2 }), 80);
+    assert.equal(windowPercentLeft({ used_rp: 5, remaining_rp: 95, resets_at: "", budget_rp: 100 }), 95);
+    assert.equal(windowPercentLeft({ used_rp: 1, remaining_rp: 3, resets_at: "" }), 75);
+    assert.equal(windowPercentLeft({ used_rp: 0, remaining_rp: 0, resets_at: "" }), null);
+    assert.equal(windowPercentLeft({ used_rp: 0, remaining_rp: 10, resets_at: "", used_frac: 1 }), 0);
+    assert.equal(couponPercentLeft({ name: "c", used_rp: 1000, remaining_rp: 9000, expires_at: "" }), 90);
+    assert.equal(couponPercentLeft({ name: "c", used_rp: 0, remaining_rp: 0, expires_at: "" }), null);
+    assert.equal(couponPercentLeft({ name: "c", used_rp: 100, expires_at: "" }), null);
+  });
+
+  test("formatPercent trims whole values and rounds to one decimal", () => {
+    assert.equal(formatPercent(80), "80%");
+    assert.equal(formatPercent(66.666), "66.7%");
+    assert.equal(formatPercent(0.04), "0%");
   });
 
   test("no key, no fx, unknown snapshot age", () => {
