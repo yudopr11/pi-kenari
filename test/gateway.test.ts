@@ -302,7 +302,16 @@ describe("Gateway.exchangeCliCode", () => {
           reject(signal.reason);
           return;
         }
-        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+        // AbortSignal.timeout() is unref'd; keep the test's event loop alive until it fires.
+        const keepAlive = setTimeout(() => {}, 1000);
+        signal?.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(keepAlive);
+            reject(signal.reason);
+          },
+          { once: true },
+        );
       });
     }) as typeof fetch;
     const timed = new Gateway({ origin: "https://kenari.id", key: null, fetchImpl: hangingFetch, timeoutMs: 20 });
