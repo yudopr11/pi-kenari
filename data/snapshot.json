@@ -1,0 +1,2959 @@
+{
+  "version": 1,
+  "fetchedAt": 1798787225,
+  "origin": "https://kenari.id",
+  "idrPerUsd": 18496.74,
+  "fxSource": "open.er-api.com",
+  "specs": [
+    {
+      "id": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 210000000000,
+        "output": 1000000000000,
+        "cacheRead": 21000000000,
+        "cacheWrite": 260000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3000000000,
+        "output": 15000000000,
+        "cacheRead": 300000000,
+        "cacheWrite": 4000000000,
+        "tiers": [
+          {
+            "aboveInputTokens": 100000,
+            "input": 15000000000,
+            "output": 75000000000,
+            "cacheRead": 1500000000,
+            "cacheWrite": 20000000000
+          }
+        ]
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-opus-4-7",
+      "name": "Claude Opus 4.7",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 100000000000,
+        "output": 520000000000,
+        "cacheRead": 10000000000,
+        "cacheWrite": 130000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-opus-4-8",
+      "name": "Claude Opus 4.8",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 100000000000,
+        "output": 520000000000,
+        "cacheRead": 10000000000,
+        "cacheWrite": 130000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 100000000000,
+        "output": 500000000000,
+        "cacheRead": 40000000000,
+        "cacheWrite": 100000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 80000000000,
+        "output": 400000000000,
+        "cacheRead": 8000000000,
+        "cacheWrite": 100000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 63000000000,
+        "output": 310000000000,
+        "cacheRead": 6300000000,
+        "cacheWrite": 78000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 25000000000,
+        "output": 125000000000,
+        "cacheRead": 10000000000,
+        "cacheWrite": 30000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "ownedBy": "anthropic",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 200000000000,
+        "cacheRead": 15000000000,
+        "cacheWrite": 50000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "deepseek-v4-1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "ownedBy": "deepseek",
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3250000000,
+        "output": 6000000000,
+        "cacheRead": 95000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "ownedBy": "deepseek",
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 1625000000,
+        "output": 3000000000,
+        "cacheRead": 47500000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "deepseek-v4-1-flash-1214-abliterated",
+      "name": "DeepSeek V4.1 Flash 1214 Abliterated",
+      "ownedBy": "deepseek",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3250000000,
+        "output": 12000000000,
+        "cacheRead": 400000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "deepseek-v4-1-flash-1214-fast",
+      "name": "DeepSeek V4.1 Flash 1214 Fast",
+      "ownedBy": "deepseek",
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": null,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 6500000000,
+        "output": 12000000000,
+        "cacheRead": 190000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "deepseek-v4-flash-0731",
+      "name": "DeepSeek V4 Flash 0731",
+      "ownedBy": "deepseek",
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3250000000,
+        "output": 6000000000,
+        "cacheRead": 95000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "deepseek-v4-pro-0813",
+      "name": "DeepSeek V4 Pro 0813",
+      "ownedBy": "deepseek",
+      "contextWindow": 1000000,
+      "maxTokens": 393216,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 12500000000,
+        "output": 37500000000,
+        "cacheRead": 375000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "ergo-1-0",
+      "name": "Amazon Ergo",
+      "ownedBy": "amazon",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 15000000000,
+        "output": 45000000000,
+        "cacheRead": 500000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "ownedBy": "google",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 88000000000,
+        "output": 440000000000,
+        "cacheRead": 4400000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "ownedBy": "google",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 33000000000,
+        "output": 170000000000,
+        "cacheRead": 1700000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "ownedBy": "google",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 66000000000,
+        "output": 330000000000,
+        "cacheRead": 3300000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "ownedBy": "google",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 33000000000,
+        "output": 170000000000,
+        "cacheRead": 1700000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "glm-4-6v-flash:free",
+      "name": "GLM-4.6V-Flash (Free)",
+      "ownedBy": "z-ai",
+      "contextWindow": 128000,
+      "maxTokens": null,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "glm-4-7-flash:free",
+      "name": "GLM-4.7-Flash (Free)",
+      "ownedBy": "z-ai",
+      "contextWindow": 200000,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "glm-5-3",
+      "name": "GLM-5.3",
+      "ownedBy": "z-ai",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 5000000000,
+        "output": 60000000000,
+        "cacheRead": 750000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "glm-5-3-flash",
+      "name": "GLM-5.3-Flash",
+      "ownedBy": "z-ai",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 2000000000,
+        "output": 6000000000,
+        "cacheRead": 400000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "glm-5-3-flash-abliterated",
+      "name": "GLM-5.3-Flash Abliterated",
+      "ownedBy": "z-ai",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 2500000000,
+        "output": 12000000000,
+        "cacheRead": 450000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "glm-5-4",
+      "name": "GLM-5.4",
+      "ownedBy": "z-ai",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 5000000000,
+        "output": 60000000000,
+        "cacheRead": 750000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "glm-5-4-abliterated",
+      "name": "GLM-5.4 Abliterated",
+      "ownedBy": "z-ai",
+      "contextWindow": 1000000,
+      "maxTokens": null,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": null,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 28000000000,
+        "output": 84000000000,
+        "cacheRead": 3850000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "gpt-5-6-luna",
+      "name": "GPT-5.6 Luna",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3500000000,
+        "output": 20000000000,
+        "cacheRead": 350000000,
+        "cacheWrite": 4500000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-5-6-sol",
+      "name": "GPT-5.6 Sol",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 52000000000,
+        "output": 310000000000,
+        "cacheRead": 20800000000,
+        "cacheWrite": 65000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-1-sol",
+      "name": "GPT-6.1 Sol",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 200000000000,
+        "cacheRead": 4000000000,
+        "cacheWrite": 50000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-1-terra",
+      "name": "GPT-6.1 Terra",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 20000000000,
+        "output": 100000000000,
+        "cacheRead": 1000000000,
+        "cacheWrite": 25000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-2-astra",
+      "name": "GPT-6.2 Astra",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 160000000000,
+        "output": 800000000000,
+        "cacheRead": 8000000000,
+        "cacheWrite": 160000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-2-sol",
+      "name": "GPT-6.2 Sol",
+      "ownedBy": "openai",
+      "contextWindow": 920000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 200000000000,
+        "cacheRead": 4000000000,
+        "cacheWrite": 50000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 140000000000,
+        "output": 700000000000,
+        "cacheRead": 7000000000,
+        "cacheWrite": 140000000000,
+        "tiers": [
+          {
+            "aboveInputTokens": 272000,
+            "input": 280000000000,
+            "output": 1050000000000,
+            "cacheRead": 14000000000,
+            "cacheWrite": 280000000000
+          }
+        ]
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 200000000000,
+        "output": 1000000000000,
+        "cacheRead": 20000000000,
+        "cacheWrite": 200000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 1750000000,
+        "output": 8500000000,
+        "cacheRead": 175000000,
+        "cacheWrite": 2000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "ownedBy": "openai",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 200000000000,
+        "cacheRead": 4000000000,
+        "cacheWrite": 40000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "gpt-oss-120b",
+      "name": "GPT OSS 120B",
+      "ownedBy": "openai",
+      "contextWindow": 128000,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 630000000,
+        "output": 3500000000,
+        "cacheRead": 63000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "gpt-oss-20b",
+      "name": "GPT OSS 20B",
+      "ownedBy": "openai",
+      "contextWindow": 128000,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 630000000,
+        "output": 2700000000,
+        "cacheRead": 65000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "grok-4-5",
+      "name": "Grok 4.5",
+      "ownedBy": "x-ai",
+      "contextWindow": 500000,
+      "maxTokens": 500000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 120000000000,
+        "cacheRead": 6000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "grok-4-6",
+      "name": "Grok 4.6",
+      "ownedBy": "x-ai",
+      "contextWindow": 500000,
+      "maxTokens": 500000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 120000000000,
+        "cacheRead": 6000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "grok-4-7",
+      "name": "Grok 4.7",
+      "ownedBy": "x-ai",
+      "contextWindow": 500000,
+      "maxTokens": 500000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 40000000000,
+        "output": 120000000000,
+        "cacheRead": 6000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "hy4",
+      "name": "Hy4",
+      "ownedBy": "tencent",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 6000000000,
+        "output": 21000000000,
+        "cacheRead": 600000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "hy4-1-flash",
+      "name": "Hy4.1 Flash",
+      "ownedBy": "tencent",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 1250000000,
+        "output": 5000000000,
+        "cacheRead": 75000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "hy4-flash",
+      "name": "Hy4 Flash",
+      "ownedBy": "tencent",
+      "contextWindow": 1048576,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 1250000000,
+        "output": 5000000000,
+        "cacheRead": 75000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "kimi-k2-6",
+      "name": "Kimi K2.6",
+      "ownedBy": "moonshotai",
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 10000000000,
+        "output": 50000000000,
+        "cacheRead": 5000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "kimi-k2-7-code",
+      "name": "Kimi K2.7 Code",
+      "ownedBy": "moonshotai",
+      "contextWindow": 262144,
+      "maxTokens": 262144,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 10000000000,
+        "output": 50000000000,
+        "cacheRead": 2000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "ownedBy": "moonshotai",
+      "contextWindow": 1048576,
+      "maxTokens": 1048576,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 19000000000,
+        "output": 190000000000,
+        "cacheRead": 2500000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "kimi-k3-1-pro",
+      "name": "Kimi K3.1 Pro",
+      "ownedBy": "moonshotai",
+      "contextWindow": 1048576,
+      "maxTokens": 1048576,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 14000000000,
+        "output": 140000000000,
+        "cacheRead": 1400000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "kimi-k3-1-pro-abliterated",
+      "name": "Kimi K3.1 Pro Abliterated",
+      "ownedBy": "moonshotai",
+      "contextWindow": 1048576,
+      "maxTokens": null,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": null,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 42000000000,
+        "output": 140000000000,
+        "cacheRead": 4200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "kimi-k3-2-flash",
+      "name": "Kimi K3.2 Flash",
+      "ownedBy": "moonshotai",
+      "contextWindow": 1048576,
+      "maxTokens": 1048576,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3200000000,
+        "output": 13000000000,
+        "cacheRead": 100000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "laguna-xs-2-1:free",
+      "name": "Laguna XS 2.1 (Free)",
+      "ownedBy": "nvidia",
+      "contextWindow": 262144,
+      "maxTokens": 16384,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "lfm-3-1-7b:free",
+      "name": "LFM3 1.7B (Free)",
+      "ownedBy": "liquid",
+      "contextWindow": 262144,
+      "maxTokens": 8192,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "mimo-v2-6-flash",
+      "name": "MiMo-V2.6-Flash",
+      "ownedBy": "xiaomi",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3000000000,
+        "output": 6000000000,
+        "cacheRead": 70000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "mimo-v2-6-pro",
+      "name": "MiMo-V2.6-Pro",
+      "ownedBy": "xiaomi",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 9000000000,
+        "output": 18000000000,
+        "cacheRead": 900000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "minimax-m2-7",
+      "name": "MiniMax-M2.7",
+      "ownedBy": "minimax",
+      "contextWindow": 196608,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 6300000000,
+        "output": 25000000000,
+        "cacheRead": 1200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "minimax-m2-7-highspeed",
+      "name": "MiniMax-M2.7-Highspeed",
+      "ownedBy": "minimax",
+      "contextWindow": 204800,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 10400000000,
+        "output": 42000000000,
+        "cacheRead": 2000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "minimax-m3",
+      "name": "MiniMax-M3",
+      "ownedBy": "minimax",
+      "contextWindow": 1048576,
+      "maxTokens": 512000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 6300000000,
+        "output": 25000000000,
+        "cacheRead": 1200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "minimax-m3-1-flash",
+      "name": "MiniMax-M3.1-Flash",
+      "ownedBy": "minimax",
+      "contextWindow": 1000000,
+      "maxTokens": 512000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3200000000,
+        "output": 13000000000,
+        "cacheRead": 600000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "minimax-m4",
+      "name": "MiniMax-M4",
+      "ownedBy": "minimax",
+      "contextWindow": 1000000,
+      "maxTokens": 262144,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 16000000000,
+        "output": 60000000000,
+        "cacheRead": 1000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "mistral-5-nano",
+      "name": "Mistral 5 Nano",
+      "ownedBy": "mistralai",
+      "contextWindow": 1048576,
+      "maxTokens": 262144,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 2000000000,
+        "output": 6000000000,
+        "cacheRead": 200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "muse-ember-1-0",
+      "name": "Muse Ember 1.0",
+      "ownedBy": "meta",
+      "contextWindow": 1048576,
+      "maxTokens": 524288,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 2000000000,
+        "output": 8000000000,
+        "cacheRead": 100000000,
+        "cacheWrite": null,
+        "tiers": [
+          {
+            "aboveInputTokens": 200000,
+            "input": 5000000000,
+            "output": 20000000000,
+            "cacheRead": 250000000,
+            "cacheWrite": null
+          }
+        ]
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "muse-ember-1-1",
+      "name": "Muse Ember 1.1",
+      "ownedBy": "meta",
+      "contextWindow": 1048576,
+      "maxTokens": 524288,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 1500000000,
+        "output": 5500000000,
+        "cacheRead": 50000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "muse-spark-1-2",
+      "name": "Muse Spark 1.2",
+      "ownedBy": "meta",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 20000000000,
+        "output": 80000000000,
+        "cacheRead": 2000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "muse-spark-1-2-contributor",
+      "name": "Muse Spark 1.2 Contributor",
+      "ownedBy": "meta",
+      "contextWindow": null,
+      "maxTokens": null,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": null,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 2000000000,
+        "output": 4000000000,
+        "cacheRead": 200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "muse-spark-1-3",
+      "name": "Muse Spark 1.3",
+      "ownedBy": "meta",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 20000000000,
+        "output": 80000000000,
+        "cacheRead": 2000000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "muse-spark-1-3-contributor",
+      "name": "Muse Spark 1.3 Contributor",
+      "ownedBy": "meta",
+      "contextWindow": null,
+      "maxTokens": null,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": null,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 2000000000,
+        "output": 4000000000,
+        "cacheRead": 200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "muse-wonder-1-0",
+      "name": "Muse Wonder 1.0",
+      "ownedBy": "meta",
+      "contextWindow": 1007997,
+      "maxTokens": 128000,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 70000000000,
+        "output": 350000000000,
+        "cacheRead": 3500000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "nemotron-3-5-lightning:free",
+      "name": "Nemotron 3.5 Lightning (Free)",
+      "ownedBy": "nvidia",
+      "contextWindow": 1000000,
+      "maxTokens": 262144,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "nemotron-3-5-super-vl:free",
+      "name": "Nemotron 3.5 Super VL (Free)",
+      "ownedBy": "nvidia",
+      "contextWindow": 1000000,
+      "maxTokens": 8192,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "name": "Nemotron 3 Nano Omni 30B A3B Reasoning (Free)",
+      "ownedBy": "nvidia",
+      "contextWindow": 256000,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "nemotron-3-super-120b-a12b",
+      "name": "Nemotron 3 Super 120B A12B",
+      "ownedBy": "nvidia",
+      "contextWindow": 262144,
+      "maxTokens": 16384,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 1700000000,
+        "output": 8400000000,
+        "cacheRead": 170000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "nemotron-3-ultra-550b-a55b",
+      "name": "Nemotron 3 Ultra 550B A55B",
+      "ownedBy": "nvidia",
+      "contextWindow": 1000000,
+      "maxTokens": 65536,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "medium",
+          "high"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 12000000000,
+        "output": 75000000000,
+        "cacheRead": 1200000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "qwen3-7-plus",
+      "name": "Qwen3.7 Plus",
+      "ownedBy": "qwen",
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 6700000000,
+        "output": 26000000000,
+        "cacheRead": 1300000000,
+        "cacheWrite": 8400000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "qwen3-8-flash",
+      "name": "Qwen3.8 Flash",
+      "ownedBy": "qwen",
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3000000000,
+        "output": 7500000000,
+        "cacheRead": 300000000,
+        "cacheWrite": 750000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "qwen3-8-max",
+      "name": "Qwen3.8 Max",
+      "ownedBy": "qwen",
+      "contextWindow": null,
+      "maxTokens": null,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": null,
+      "reasoning": {
+        "supported": null,
+        "efforts": null,
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 42000000000,
+        "output": 120000000000,
+        "cacheRead": 5200000000,
+        "cacheWrite": 52000000000,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    },
+    {
+      "id": "qwen4-35b-a3b-uncensored",
+      "name": "Qwen4 35B A3B Uncensored",
+      "ownedBy": "qwen",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "toggle": true
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": false,
+        "input": 3250000000,
+        "output": 6000000000,
+        "cacheRead": 325000000,
+        "cacheWrite": null,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": true
+    },
+    {
+      "id": "solar-mini-4-5:free",
+      "name": "Solar Mini 4.5 (Free)",
+      "ownedBy": "upstage",
+      "contextWindow": 524288,
+      "maxTokens": 131072,
+      "endpoints": [
+        "chat"
+      ],
+      "toolCall": true,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "toggle": false
+      },
+      "protocols": [
+        "openai-chat",
+        "openai-responses",
+        "anthropic-messages"
+      ],
+      "protocolsInferred": false,
+      "price": {
+        "free": true,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "tiers": []
+      },
+      "sunsetAt": null,
+      "subscriberOnly": false,
+      "takesImages": false
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import kenariExtension from "../extensions/kenari.ts";
+
+interface Notification {
+  message: string;
+  level: string;
+}
+
+type CommandOptions = {
+  handler: (args: string, ctx: unknown) => Promise<void>;
+  getArgumentCompletions?: (prefix: string) => { value: string; label: string }[] | null;
+};
+
+function fakePi(): { pi: ExtensionAPI; notifications: Notification[]; registered: { providerIds: string[]; commands: string[] }; handlers: Map<string, (...args: never[]) => unknown>; commandOptions: Map<string, CommandOptions> } {
+  const notifications: Notification[] = [];
+  const registered = { providerIds: [] as string[], commands: [] as string[] };
+  const handlers = new Map<string, (...args: never[]) => unknown>();
+  const commandOptions = new Map<string, CommandOptions>();
+  const pi = {
+    registerProvider: (...args: unknown[]) => {
+      const first = args[0];
+      if (typeof first === "string") registered.providerIds.push(first);
+      else if (first && typeof first === "object" && "id" in first) registered.providerIds.push(String((first as { id: unknown }).id));
+    },
+    registerCommand: (name: string, options: CommandOptions) => {
+      registered.commands.push(name);
+      handlers.set(`command:${name}`, options.handler as never);
+      commandOptions.set(name, options);
+    },
+    on: (event: string, handler: (...args: never[]) => unknown) => {
+      handlers.set(event, handler);
+    },
+    registerTool: () => {
+      throw new Error("unexpected registerTool");
+    },
+  } as unknown as ExtensionAPI;
+  return { pi, notifications, registered, handlers, commandOptions };
+}
+
+function fakeCtx(notifications: Notification[]): unknown {
+  return {
+    modelRegistry: { refresh: async () => ({ aborted: false, errors: new Map() }) },
+    ui: {
+      notify: (message: string, level = "info") => {
+        notifications.push({ message, level });
+      },
+    },
+  };
+}
+
+describe("kenari extension registration", () => {
+  test("registers the native provider and the /kenari command", () => {
+    const { pi, registered } = fakePi();
+    kenariExtension(pi);
+    assert.deepEqual(registered.providerIds, ["kenari"]);
+    assert.deepEqual(registered.commands, ["kenari"]);
+  });
+
+  test("completions cover subcommands and presets", () => {
+    const { pi, commandOptions } = fakePi();
+    kenariExtension(pi);
+    const options = commandOptions.get("kenari");
+    assert.ok(options?.getArgumentCompletions);
+    const topLevel = options.getArgumentCompletions("r");
+    assert.deepEqual(
+      topLevel?.map((item) => item.value).sort(),
+      ["refresh"].sort(),
+    );
+    const presets = options.getArgumentCompletions("preset fr");
+    assert.deepEqual(presets?.map((item) => item.value), ["free"]);
+    assert.equal(options.getArgumentCompletions("models x"), null);
+  });
+
+  test("help and unknown subcommands notify the right level", async () => {
+    const { pi, notifications, handlers } = fakePi();
+    kenariExtension(pi);
+    const handler = handlers.get("command:kenari") as (args: string, ctx: unknown) => Promise<void>;
+    assert.ok(handler);
+    await handler("help", fakeCtx(notifications));
+    assert.equal(notifications.at(-1)?.level, "info");
+    assert.match(notifications.at(-1)?.message ?? "", /\/kenari — status/);
+    await handler("bogus", fakeCtx(notifications));
+    assert.equal(notifications.at(-1)?.level, "warning");
+    assert.match(notifications.at(-1)?.message ?? "", /Unknown \/kenari subcommand "bogus"/);
+  });
+
+  test("models subcommand lists rendered models without network", async () => {
+    const { pi, notifications, handlers } = fakePi();
+    kenariExtension(pi);
+    const handler = handlers.get("command:kenari") as (args: string, ctx: unknown) => Promise<void>;
+    assert.ok(handler);
+    await handler("models deepseek-v4-1-flash-1214", fakeCtx(notifications));
+    const message = notifications.at(-1)?.message ?? "";
+    assert.equal(notifications.at(-1)?.level, "info");
+    assert.match(message, /Kenari models:/);
+    assert.match(message, /deepseek-v4-1-flash-1214/);
+  });
+
+  test("no match filter yields the empty table message", async () => {
+    const { pi, notifications, handlers } = fakePi();
+    kenariExtension(pi);
+    const handler = handlers.get("command:kenari") as (args: string, ctx: unknown) => Promise<void>;
+    assert.ok(handler);
+    await handler("models zzzz-no-such-model-zzzz", fakeCtx(notifications));
+    assert.match(notifications.at(-1)?.message ?? "", /No Kenari models match/);
+  });
+});
