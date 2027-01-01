@@ -1,20 +1,66 @@
-# pi-kenari
+# Pi Kenari
 
-Kenari provider for [Pi](https://github.com/earendil-works/pi-coding-agent): a native provider (no `models.json` block needed), a live model catalog, USD pricing converted from Kenari's IDR rates, and `/kenari` account commands.
+Kenari provider extension for [Pi](https://github.com/earendil-works/pi-coding-agent).
+
+Adds a native `kenari` provider with a live model catalog, USD pricing converted from Kenari's IDR rates, and `/kenari` account commands. No legacy `models.json` provider block is needed.
 
 ## Install
 
-```sh
-pi install ./local/path/to/pi-kenari
-# or from git
+Install from npm:
+
+```bash
+pi install npm:pi-kenari
+```
+
+Or from GitHub:
+
+```bash
 pi install git:github.com/yudopr11/pi-kenari
 ```
 
-The package ships a bundled catalog snapshot, so it works offline right after install. Remove any legacy `providers.kenari` block from `~/.pi/agent/models.json` — this provider replaces it.
+Or from a local checkout:
+
+```bash
+pi install ./path/to/pi-kenari
+```
+
+The package ships a bundled catalog snapshot, so it works offline right after install. Remove any legacy `providers.kenari` block from `~/.pi/agent/models.json` — this extension replaces it.
+
+## Usage
+
+After install, authenticate and check status inside Pi:
+
+```text
+/login kenari
+/kenari
+```
+
+`/login kenari` validates the key against `/v1/account/balance`. The provider is registered as `kenari`, so models appear as `kenari/<model-id>`.
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `/kenari` or `/kenari status` | Gateway, key source, FX rate, model count, balance, plan quota and coupon (money and percent left) |
+| `/kenari models [filter]` | List rendered models with protocol, thinking, vision, sunset and cost |
+| `/kenari refresh` | Fetch the live catalog and IDR/USD rate now |
+| `/kenari preset [agentic\|all\|free\|id,id,…]` | Show or change the model preset |
+| `/kenari balance` | Account balance only |
+| `/kenari quota` | Plan and coupon quota only, with percent left |
+| `/kenari help` | Show command help |
+
+Refreshed models are persisted by Pi in `models-store.json` and restored on the next offline start.
+
+### Presets
+
+- `agentic` — chat models that support tool calls and are not sunsetting within a week
+- `all` — every chat model (default)
+- `free` — free models only
+- `id,id,…` — a specific model list
 
 ## Configuration
 
-API key (in priority order):
+API key, in priority order:
 
 1. `/login kenari` (stored by Pi in `auth.json`)
 2. `KENARI_API_KEY` environment variable
@@ -29,29 +75,10 @@ Optional files and variables (under `~/.pi/agent`, or `$PI_CODING_AGENT_DIR`):
 | Gateway origin | `kenari.json` → `"origin"`, or `KENARI_BASE_URL` | `https://kenari.id` |
 | Allow a plain-http gateway | `KENARI_ALLOW_HTTP=1` | off |
 
-Presets:
-
-- `agentic` — chat models that support tool calls and are not sunsetting within a week
-- `all` — every chat model
-- `free` — free models only
-- `id,id,…` — a specific model list
-
-## `/kenari` commands
-
-- `/kenari` or `/kenari status` — gateway, key source, FX rate, model count, balance, plan quota and coupon (money and percent left)
-- `/kenari models [filter]` — list rendered models with protocol, thinking, vision, sunset and cost
-- `/kenari refresh` — fetch the live catalog and IDR/USD rate now
-- `/kenari preset [agentic|all|free|id,id,…]` — show or change the model preset
-- `/kenari balance` — account balance only
-- `/kenari quota` — plan and coupon quota only, with percent left
-- `/kenari help`
-
-Refreshed models are persisted by Pi in `models-store.json` and restored on the next offline start.
-
-## Improvements over kenari-cli's Pi renderer
+## What this extension adds
 
 - **USD pricing** — `micro_idr_per_1m_tokens` is converted to USD per 1M tokens with a live IDR/USD rate (`open.er-api.com`, fallback `frankfurter.dev`), including tier pricing and free models.
-- **Explicit defaults** — `contextWindow` / `maxTokens` carry Pi's defaults instead of being omitted, as native providers expect explicit numbers.
+- **Explicit defaults** — `contextWindow` and `maxTokens` carry Pi's defaults instead of being omitted, as native providers expect explicit numbers.
 - **Per-entry degradation** — a partly malformed catalog degrades entry by entry with warnings instead of failing the whole refresh.
 - **IDR display** — Vietnamese-style `Rp` formatting for balance and quota, matching kenari-cli's account screens, plus percent left for quota windows and coupons.
 - **Commands and auth** — `/kenari` status, balance, quota, models and refresh, plus `/login kenari` with key validation against `/v1/account/balance`.
@@ -59,13 +86,25 @@ Refreshed models are persisted by Pi in `models-store.json` and restored on the 
 
 ## Development
 
-```sh
+Try a checkout directly in Pi:
+
+```bash
+pi -e .
+```
+
+Run the checks:
+
+```bash
 npm run typecheck
 npm test
 npm run refresh        # update data/snapshot.json from the live gateway (needs KENARI_API_KEY)
 ```
 
 `npm run refresh` reads the live catalog and writes `data/snapshot.json`.
+
+## Compatibility
+
+This project tracks upstream changes in [kenari-cli](https://github.com/kenarihq/kenari-cli) and [Pi](https://github.com/earendil-works/pi-coding-agent). Backwards compatibility with older versions of either project is not guaranteed; update Pi and `pi-kenari` together.
 
 ## License
 
