@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- Override `minimatch` to 11.0.33 to resolve npm audit advisories.
+
 ## 0.3.0
 
 ### Minor Changes
