@@ -102,6 +102,16 @@ npm run refresh        # update data/snapshot.json from the live gateway (needs 
 
 `npm run refresh` reads the live catalog and writes `data/snapshot.json`.
 
+### Releases
+
+This project uses [Changesets](https://changesets.dev). Add a changeset with any user-facing change:
+
+```bash
+npm run changeset
+```
+
+When ready to release, apply the version bumps and changelog updates, commit the result, and stage the package with `npm run release` (staged publishing is enabled in `.changeset/config.json`). Approve the staged version on npm before it becomes public.
+
 ## Compatibility
 
 This project tracks upstream changes in [kenari-cli](https://github.com/kenarihq/kenari-cli) and [Pi](https://github.com/earendil-works/pi-coding-agent). Backwards compatibility with older versions of either project is not guaranteed; update Pi and `pi-kenari` together.
