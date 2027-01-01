@@ -219,6 +219,10 @@ describe("keys", () => {
         { key: "cred-key", source: "credential" },
       );
       assert.deepEqual(
+        resolveKeyInfo({ credential: { type: "oauth", access: "oauth-key" }, env: { KENARI_API_KEY: "env-key" } as NodeJS.ProcessEnv, home }),
+        { key: "oauth-key", source: "credential" },
+      );
+      assert.deepEqual(
         resolveKeyInfo({ credential: { type: "oauth" }, env: { KENARI_API_KEY: "env-key" } as NodeJS.ProcessEnv, home }),
         { key: "env-key", source: "environment" },
       );

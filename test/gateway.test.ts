@@ -4,6 +4,7 @@ import {
   Gateway,
   GatewayError,
   fetchIdrPerUsd,
+  isKenariKey,
   parseBalance,
   parseQuota,
   redactCapped,
@@ -166,6 +167,152 @@ describe("Gateway requests", () => {
     await assert.rejects(
       () => gateway(fetchImpl).catalog(),
       (error: unknown) => error instanceof GatewayError && error.kind === "shape" && /no data/.test(error.message),
+    );
+  });
+});
+
+describe("isKenariKey", () => {
+  test("accepts kn- keys with at least 8 body characters", () => {
+    assert.equal(isKenariKey("kn-12345678"), true);
+    assert.equal(isKenariKey("kn-abc_DEF-123"), true);
+    assert.equal(isKenariKey("kn-short"), false);
+    assert.equal(isKenariKey("sk-12345678"), false);
+    assert.equal(isKenariKey("kn-with space"), false);
+    assert.equal(isKenariKey(42), false);
+  });
+});
+
+describe("Gateway.exchangeCliCode", () => {
+  test("POSTs the code and verifier as JSON without bearer auth", async () => {
+    const calls: { url: string; method: string; headers: Record<string, string>; body: unknown; redirect: string }[] = [];
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({
+        url: String(input),
+        method: init?.method ?? "",
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: JSON.parse(String(init?.body ?? "null")),
+        redirect: String(init?.redirect),
+      });
+      return new Response(JSON.stringify({ key: "  kn-abcdefgh123456  ", prefix: "  kn-abcd  " }), { status: 200 });
+    }) as typeof fetch;
+    const grant = await gateway(fetchImpl, "ignored-key").exchangeCliCode("the-code", "the-verifier");
+    assert.deepEqual(grant, { key: "kn-abcdefgh123456", prefix: "kn-abcd" });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.url, "https://kenari.id/api/cli-auth/token");
+    assert.equal(calls[0]?.method, "POST");
+    assert.equal(calls[0]?.headers.authorization, undefined);
+    assert.equal(calls[0]?.headers.accept, "application/json");
+    assert.equal(calls[0]?.headers["content-type"], "application/json");
+    assert.equal(calls[0]?.redirect, "error");
+    assert.deepEqual(calls[0]?.body, { code: "the-code", verifier: "the-verifier" });
+  });
+
+  test("omits an empty prefix", async () => {
+    const fetchImpl = (async () => new Response(JSON.stringify({ key: "kn-abcdefgh123456", prefix: "   " }), { status: 200 })) as typeof fetch;
+    assert.deepEqual(await gateway(fetchImpl, null).exchangeCliCode("c", "v"), { key: "kn-abcdefgh123456" });
+  });
+
+  test("maps non-2xx with error message and redacts long details", async () => {
+    const fetchImpl = (async () =>
+      new Response(JSON.stringify({ error: { message: `bad code ${"z".repeat(40)}` } }), { status: 400 })) as typeof fetch;
+    await assert.rejects(
+      () => gateway(fetchImpl, null).exchangeCliCode("c", "v"),
+      (error: unknown) =>
+        error instanceof GatewayError &&
+        error.kind === "http" &&
+        error.status === 400 &&
+        /login failed \(HTTP 400\): bad code \[redacted\]\. Run \/login kenari again\./.test(error.message),
+    );
+  });
+
+  test("maps non-2xx plain-text and empty bodies", async () => {
+    const plain = (async () => new Response("upstream exploded", { status: 502 })) as typeof fetch;
+    await assert.rejects(
+      () => gateway(plain, null).exchangeCliCode("c", "v"),
+      /login failed \(HTTP 502\): upstream exploded\. Run \/login kenari again\./,
+    );
+    const empty = (async () => new Response("", { status: 500 })) as typeof fetch;
+    await assert.rejects(
+      () => gateway(empty, null).exchangeCliCode("c", "v"),
+      /login failed \(HTTP 500\)\. Run \/login kenari again\./,
+    );
+  });
+
+  test("rejects malformed JSON, non-object JSON and bad keys", async () => {
+    const notJson = (async () => new Response("<html>", { status: 200 })) as typeof fetch;
+    await assert.rejects(
+      () => gateway(notJson, null).exchangeCliCode("c", "v"),
+      (error: unknown) => error instanceof GatewayError && error.kind === "shape" && /not valid JSON/.test(error.message),
+    );
+    const arrayBody = (async () => new Response("[]", { status: 200 })) as typeof fetch;
+    await assert.rejects(
+      () => gateway(arrayBody, null).exchangeCliCode("c", "v"),
+      (error: unknown) => error instanceof GatewayError && error.kind === "shape" && /not a JSON object/.test(error.message),
+    );
+    const badKey = (async () => new Response(JSON.stringify({ key: "not-a-key" }), { status: 200 })) as typeof fetch;
+    await assert.rejects(
+      () => gateway(badKey, null).exchangeCliCode("c", "v"),
+      (error: unknown) =>
+        error instanceof GatewayError &&
+        error.kind === "shape" &&
+        /does not look right\. Create one at https:\/\/kenari\.id\/keys/.test(error.message),
+    );
+  });
+
+  test("maps network failures and abort", async () => {
+    const offline = (async () => {
+      throw new Error("connect refused");
+    }) as typeof fetch;
+    await assert.rejects(
+      () => gateway(offline, null).exchangeCliCode("c", "v"),
+      (error: unknown) => error instanceof GatewayError && error.kind === "network" && /connect refused/.test(error.message),
+    );
+    const controller = new AbortController();
+    controller.abort();
+    let called = false;
+    const aborted = (async () => {
+      called = true;
+      throw new Error("should not be called");
+    }) as typeof fetch;
+    await assert.rejects(
+      () => gateway(aborted, null).exchangeCliCode("c", "v", controller.signal),
+      /Login cancelled/,
+    );
+    assert.equal(called, false);
+  });
+
+  test("maps abort during the request to Login cancelled", async () => {
+    const controller = new AbortController();
+    const abortingFetch = ((_input: string | URL | Request, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+        setTimeout(() => controller.abort(), 5);
+      });
+    }) as typeof fetch;
+    const pending = new Gateway({ origin: "https://kenari.id", key: null, fetchImpl: abortingFetch, timeoutMs: 1000 });
+    await assert.rejects(() => pending.exchangeCliCode("c", "v", controller.signal), /Login cancelled/);
+  });
+
+  test("reports request timeouts instead of generic reachability errors", async () => {
+    const hangingFetch = ((_input: string | URL | Request, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        if (signal?.aborted) {
+          reject(signal.reason);
+          return;
+        }
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    }) as typeof fetch;
+    const timed = new Gateway({ origin: "https://kenari.id", key: null, fetchImpl: hangingFetch, timeoutMs: 20 });
+    await assert.rejects(
+      () => timed.exchangeCliCode("c", "v"),
+      (error: unknown) =>
+        error instanceof GatewayError &&
+        error.kind === "network" &&
+        /Kenari login timed out after 0\.02s/.test(error.message) &&
+        /Run \/login kenari again/.test(error.message),
     );
   });
 });

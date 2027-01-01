@@ -35,7 +35,12 @@ After install, authenticate and check status inside Pi:
 /kenari
 ```
 
-`/login kenari` validates the key against `/v1/account/balance`. The provider is registered as `kenari`, so models appear as `kenari/<model-id>`.
+`/login kenari` offers two sign-in methods:
+
+- **Sign in with browser** (recommended) — opens Kenari's `/cli-auth` page, waits for the loopback callback (`127.0.0.1`) and exchanges the one-time code with PKCE for a Kenari API key. The key is stored by Pi in `auth.json` and used like a manual API key.
+- **Kenari API key** — paste an existing `kn-…` key; it is validated against `/v1/account/balance` (restricted keys that cannot read the balance are still accepted).
+
+The provider is registered as `kenari`, so models appear as `kenari/<model-id>`.
 
 ### Commands
 
@@ -60,9 +65,9 @@ Refreshed models are persisted by Pi in `models-store.json` and restored on the 
 
 ## Configuration
 
-API key, in priority order:
+Kenari credential, in priority order:
 
-1. `/login kenari` (stored by Pi in `auth.json`)
+1. `/login kenari` — stored by Pi in `auth.json` (browser sign-in or API key)
 2. `KENARI_API_KEY` environment variable
 3. `KENARI_API_KEY` in `~/.pi/agent/secrets.json`
 
@@ -81,7 +86,7 @@ Optional files and variables (under `~/.pi/agent`, or `$PI_CODING_AGENT_DIR`):
 - **Explicit defaults** — `contextWindow` and `maxTokens` carry Pi's defaults instead of being omitted, as native providers expect explicit numbers.
 - **Per-entry degradation** — a partly malformed catalog degrades entry by entry with warnings instead of failing the whole refresh.
 - **IDR display** — Vietnamese-style `Rp` formatting for balance and quota, matching kenari-cli's account screens, plus percent left for quota windows and coupons.
-- **Commands and auth** — `/kenari` status, balance, quota, models and refresh, plus `/login kenari` with key validation against `/v1/account/balance`.
+- **Commands and auth** — `/kenari` status, balance, quota, models and refresh, plus `/login kenari` with browser sign-in (loopback OAuth + PKCE) and manual API key validation against `/v1/account/balance`.
 - **Catalog caching** — a bundled snapshot ships in the package and network refreshes persist to `models-store.json`.
 
 ## Development

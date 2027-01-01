@@ -4,7 +4,8 @@
 //   * `kenari.json`  — optional extension config: { "preset": "all", "idrPerUsd": 16500, "origin": "..." }
 //   * `secrets.json` — shared secrets loaded by pi-secrets.js; we read KENARI_API_KEY too so
 //                      auth works even when this extension loads before pi-secrets.js.
-//   * `auth.json`    — Pi's credential store; a with `/login kenari` saved key wins over env.
+//   * `auth.json`    — Pi's credential store; a key saved by `/login kenari` (API key or
+//                      browser sign-in) wins over env.
 //
 // Environment overrides: KENARI_API_KEY, KENARI_BASE_URL, KENARI_IDR_PER_USD, KENARI_ALLOW_HTTP=1.
 
@@ -30,6 +31,13 @@ export interface LoadedConfig {
 export interface KeyInfo {
   key: string;
   source: "credential" | "environment" | "secrets.json";
+}
+
+/** The subset of Pi's stored credentials (`ApiKeyCredential` | `OAuthCredential`) we read. */
+export interface StoredCredentialLike {
+  type?: string;
+  key?: string;
+  access?: string;
 }
 
 export interface Snapshot {
@@ -191,13 +199,19 @@ export function readSecretsKey(env: NodeJS.ProcessEnv = process.env, home: strin
   }
 }
 
+function storedCredentialKey(credential: StoredCredentialLike | undefined): string | undefined {
+  if (credential?.type === "api_key") return credential.key?.trim() || undefined;
+  if (credential?.type === "oauth") return credential.access?.trim() || undefined;
+  return undefined;
+}
+
 /** Resolve the gateway key: stored credential, then environment, then `secrets.json`. */
 export function resolveKeyInfo(options: {
-  credential?: { type?: string; key?: string } | undefined;
+  credential?: StoredCredentialLike | undefined;
   env?: NodeJS.ProcessEnv;
   home?: string;
 } = {}): KeyInfo | null {
-  const credentialKey = options.credential?.type === "api_key" ? options.credential.key?.trim() : undefined;
+  const credentialKey = storedCredentialKey(options.credential);
   if (credentialKey) return { key: credentialKey, source: "credential" };
   const env = options.env ?? process.env;
   const envKey = env.KENARI_API_KEY?.trim();

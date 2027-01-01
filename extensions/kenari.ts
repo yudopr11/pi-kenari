@@ -29,21 +29,39 @@ function presetLabel(preset: Preset): string {
   return Array.isArray(preset) ? preset.join(",") : preset;
 }
 
+interface CommandKeyInfo {
+  key: string;
+  source: string;
+}
+
 function keySourceLabel(source: string | null): string | null {
   if (source === "credential") return "stored credential";
+  if (source === "OAuth") return "browser login";
   return source;
 }
 
-async function collectStatus(runtime: KenariRuntime, network: boolean): Promise<StatusInput> {
+/** Resolve the active key through Pi's registry (stored browser/API key first, then env/secrets). */
+async function resolveCommandKey(runtime: KenariRuntime, ctx: ExtensionCommandContext): Promise<CommandKeyInfo | null> {
+  try {
+    const auth = await ctx.modelRegistry.getProviderAuth(PROVIDER_ID);
+    const key = auth?.auth.apiKey?.trim();
+    if (auth && key) return { key, source: auth.source ?? "credential" };
+  } catch {
+    // Fall back to the extension's own env/secrets lookup.
+  }
+  const fallback = runtime.keyInfo();
+  return fallback ? { key: fallback.key, source: fallback.source } : null;
+}
+
+async function collectStatus(runtime: KenariRuntime, network: boolean, keyInfo: CommandKeyInfo | null): Promise<StatusInput> {
   const state = runtime.state;
   const now = Date.now();
-  const keyInfo = runtime.keyInfo();
   const errors: string[] = [];
   let balance: Balance | null = null;
   let quota: Quota | null = null;
 
   if (network) {
-    const gateway = runtime.gateway();
+    const gateway = keyInfo ? runtime.gateway(keyInfo.key) : null;
     if (!gateway) {
       errors.push("No API key: set KENARI_API_KEY, add it to ~/.pi/agent/secrets.json, or run /login kenari.");
     } else {
@@ -81,7 +99,8 @@ async function collectStatus(runtime: KenariRuntime, network: boolean): Promise<
 }
 
 async function showStatus(runtime: KenariRuntime, ctx: ExtensionCommandContext): Promise<void> {
-  const input = await collectStatus(runtime, true);
+  const keyInfo = await resolveCommandKey(runtime, ctx);
+  const input = await collectStatus(runtime, true, keyInfo);
   ctx.ui.notify(formatStatus(input).join("\n"), input.errors.length > 0 && input.balance === null ? "warning" : "info");
 }
 
@@ -135,7 +154,8 @@ async function handlePreset(runtime: KenariRuntime, ctx: ExtensionCommandContext
 }
 
 async function handleBalance(runtime: KenariRuntime, ctx: ExtensionCommandContext): Promise<void> {
-  const gateway = runtime.gateway();
+  const keyInfo = await resolveCommandKey(runtime, ctx);
+  const gateway = keyInfo ? runtime.gateway(keyInfo.key) : null;
   if (!gateway) {
     ctx.ui.notify("No Kenari API key: set KENARI_API_KEY, add it to ~/.pi/agent/secrets.json, or run /login kenari.", "warning");
     return;
@@ -152,8 +172,9 @@ async function handleBalance(runtime: KenariRuntime, ctx: ExtensionCommandContex
 }
 
 async function handleQuota(runtime: KenariRuntime, ctx: ExtensionCommandContext): Promise<void> {
-  const input = await collectStatus(runtime, false);
-  const gateway = runtime.gateway();
+  const keyInfo = await resolveCommandKey(runtime, ctx);
+  const input = await collectStatus(runtime, false, keyInfo);
+  const gateway = keyInfo ? runtime.gateway(keyInfo.key) : null;
   if (!gateway) {
     ctx.ui.notify("No Kenari API key: set KENARI_API_KEY, add it to ~/.pi/agent/secrets.json, or run /login kenari.", "warning");
     return;

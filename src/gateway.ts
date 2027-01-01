@@ -35,6 +35,11 @@ export interface GatewayOptions {
   fetchImpl?: typeof fetch;
 }
 
+export interface CliLoginGrant {
+  key: string;
+  prefix?: string;
+}
+
 const DEFAULT_TIMEOUT_MS = 15_000;
 const DETAIL_CAP = 200;
 const KEYS_URL = "https://kenari.id/keys";
@@ -54,6 +59,30 @@ function causeOf(cause: unknown): string {
 export function redactCapped(text: string, cap: number = DETAIL_CAP): string {
   const redacted = text.replace(/[A-Za-z0-9_\-.]{24,}/g, "[redacted]");
   return redacted.length > cap ? `${redacted.slice(0, cap)}…` : redacted;
+}
+
+const CLI_KEY_RE = /^kn-[A-Za-z0-9_-]{8,}$/;
+
+/** Same shape check as kenari-cli's `ApiKey::parse`: `kn-` plus 8+ [A-Za-z0-9_-]. */
+export function isKenariKey(value: unknown): value is string {
+  return typeof value === "string" && CLI_KEY_RE.test(value);
+}
+
+/** Redacted `: detail` suffix for a failed login exchange (same rules as kenari-cli). */
+function exchangeErrorDetail(bodyText: string): string {
+  const trimmed = bodyText.trim();
+  if (!trimmed) return "";
+  let raw = trimmed;
+  try {
+    const parsed: JsonValue = JSON.parse(bodyText);
+    if (isRecord(parsed) && isRecord(parsed.error) && typeof parsed.error.message === "string") {
+      const message = parsed.error.message.trim();
+      if (message) raw = message;
+    }
+  } catch {
+    // Plain-text error body; use it as-is.
+  }
+  return `: ${redactCapped(raw)}`;
 }
 
 function validateResponse(status: number, bodyText: string, what: string): void {
@@ -90,6 +119,7 @@ function validateResponse(status: number, bodyText: string, what: string): void 
 export interface Gateway {
   readonly origin: string;
   getJson(path: string, what: string): Promise<JsonObject>;
+  exchangeCliCode(code: string, verifier: string, signal?: AbortSignal): Promise<CliLoginGrant>;
   catalog(): Promise<ParseCatalogResult>;
   balance(): Promise<Balance>;
   quota(): Promise<Quota>;
@@ -140,6 +170,56 @@ export const Gateway = class Gateway {
       throw new GatewayError("shape", `Kenari ${what} response is not a JSON object`, response.status);
     }
     return parsed;
+  }
+
+  /** Exchange a browser-login code + PKCE verifier for a Kenari API key. */
+  async exchangeCliCode(code: string, verifier: string, signal?: AbortSignal): Promise<CliLoginGrant> {
+    if (signal?.aborted) throw new Error("Login cancelled");
+    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    let status: number;
+    let bodyText: string;
+    try {
+      const response = await this.fetchImpl(`${this.origin}/api/cli-auth/token`, {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ code, verifier }),
+        redirect: "error",
+        signal: requestSignal,
+      });
+      status = response.status;
+      bodyText = await response.text();
+    } catch (error) {
+      if (signal?.aborted) throw new Error("Login cancelled");
+      if (timeout.aborted) {
+        throw new GatewayError(
+          "network",
+          `Kenari login timed out after ${this.timeoutMs / 1000}s. Run /login kenari again.`,
+        );
+      }
+      throw new GatewayError("network", `cannot reach ${this.origin}: ${causeOf(error)}`);
+    }
+    if (signal?.aborted) throw new Error("Login cancelled");
+    if (status < 200 || status >= 300) {
+      const detail = exchangeErrorDetail(bodyText);
+      throw new GatewayError("http", `login failed (HTTP ${status})${detail}. Run /login kenari again.`, status);
+    }
+    let parsed: JsonValue;
+    try {
+      parsed = JSON.parse(bodyText);
+    } catch {
+      throw new GatewayError("shape", "Kenari login response is not valid JSON", status);
+    }
+    if (!isRecord(parsed)) {
+      throw new GatewayError("shape", "Kenari login response is not a JSON object", status);
+    }
+    const key = typeof parsed.key === "string" ? parsed.key.trim() : "";
+    if (!isKenariKey(key)) {
+      throw new GatewayError("shape", `Kenari returned a key that does not look right. Create one at ${KEYS_URL}`, status);
+    }
+    const grant: CliLoginGrant = { key };
+    if (typeof parsed.prefix === "string" && parsed.prefix.trim().length > 0) grant.prefix = parsed.prefix.trim();
+    return grant;
   }
 
   async catalog(): Promise<ParseCatalogResult> {

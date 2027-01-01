@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- Add browser sign-in with loopback OAuth + PKCE and manual API key fallback, resolve stored credentials in `/kenari` commands, and harden callback/login handling.
+
 ## 0.1.2
 
 ### Patch Changes

@@ -1,14 +1,16 @@
 // The Kenari provider: native Pi `Provider` with a dynamic catalog, bundled snapshot
 // fallback and persistent refresh (models-store.json). Credentials come from Pi's
-// credential store (`/login kenari`), KENARI_API_KEY in the environment, or
-// `~/.pi/agent/secrets.json` (same key `pi-secrets.js` loads).
+// credential store (`/login kenari` browser sign-in or manual API key),
+// KENARI_API_KEY in the environment, or `~/.pi/agent/secrets.json` (same key
+// `pi-secrets.js` loads).
 
 import { stream, streamSimple } from "@earendil-works/pi-ai/compat";
 import type { AnyModel, Provider } from "@earendil-works/pi-ai/compat";
 import { PROVIDER_ID, isRecord, renderSpecs, selectByPreset } from "./catalog.ts";
 import type { RenderCatalogResult } from "./catalog.ts";
 import { loadConfig, loadSnapshot, resolveKeyInfo, savePreset } from "./config.ts";
-import type { KenariConfig, KeyInfo, LoadedConfig } from "./config.ts";
+import type { KenariConfig, KeyInfo, LoadedConfig, StoredCredentialLike } from "./config.ts";
+import { loginWithBrowser } from "./auth.ts";
 import { Gateway, GatewayError, fetchIdrPerUsd } from "./gateway.ts";
 import type { FxRate } from "./gateway.ts";
 import type { KenariModelSpec, PiApi, PiModel, Preset } from "./types.ts";
@@ -33,6 +35,7 @@ export interface KenariRuntimeOptions {
   fetchImpl?: typeof fetch;
   snapshotFile?: string;
   now?: () => number;
+  loginTimeoutMs?: number;
 }
 
 export interface RefreshOutcome {
@@ -103,13 +106,13 @@ export function createKenariRuntime(options: KenariRuntimeOptions = {}): KenariR
     lastError: null,
   };
 
-  return new KenariRuntimeImpl(state, { env, home, fetchImpl, clock });
+  return new KenariRuntimeImpl(state, { env, home, fetchImpl, clock, loginTimeoutMs: options.loginTimeoutMs });
 }
 
 export interface KenariRuntime {
   readonly provider: Provider;
   readonly state: RuntimeState;
-  keyInfo(credential?: { type?: string; key?: string }): KeyInfo | null;
+  keyInfo(credential?: StoredCredentialLike): KeyInfo | null;
   gateway(key?: string | null): Gateway | null;
   refresh(registry: RefreshRegistry, allowNetwork: boolean, force?: boolean): Promise<RefreshOutcome>;
   setPreset(preset: Preset): Promise<string>;
@@ -122,6 +125,7 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
   private readonly home: string | undefined;
   private readonly fetchImpl: typeof fetch;
   private readonly clock: () => number;
+  private readonly loginTimeoutMs: number | undefined;
   private configDirty = false;
 
   constructor(
@@ -131,6 +135,7 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
       home?: string;
       fetchImpl: typeof fetch;
       clock: () => number;
+      loginTimeoutMs?: number;
     },
   ) {
     this.state = state;
@@ -138,10 +143,11 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
     this.home = options.home;
     this.fetchImpl = options.fetchImpl;
     this.clock = options.clock;
+    this.loginTimeoutMs = options.loginTimeoutMs;
     this.provider = this.buildProvider();
   }
 
-  keyInfo(credential?: { type?: string; key?: string }): KeyInfo | null {
+  keyInfo(credential?: StoredCredentialLike): KeyInfo | null {
     return resolveKeyInfo({ credential, env: this.env, home: this.home });
   }
 
@@ -201,6 +207,29 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
       name: "Kenari",
       baseUrl: `${this.state.config.origin}/v1`,
       auth: {
+        oauth: {
+          name: "Kenari browser login",
+          loginLabel: "Sign in with browser",
+          signedInLabel: "Logged in to Kenari",
+          login: async (interaction) => {
+            const grant = await loginWithBrowser({
+              origin: runtime.state.config.origin,
+              fetchImpl: runtime.fetchImpl,
+              signal: interaction.signal,
+              timeoutMs: runtime.loginTimeoutMs,
+              onAuthUrl: (url) => {
+                interaction.notify({
+                  type: "auth_url",
+                  url,
+                  instructions: "Sign in to Kenari in your browser to create an API key.",
+                });
+              },
+            });
+            return { type: "oauth", access: grant.key, refresh: "", expires: Number.MAX_SAFE_INTEGER };
+          },
+          refresh: async (credential) => credential,
+          toAuth: async (credential) => ({ apiKey: credential.access }),
+        },
         apiKey: {
           name: "Kenari API key",
           login: async (interaction) => {
@@ -280,8 +309,7 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
           return;
         }
         if (signal.aborted) return;
-        const credential = context.credential?.type === "api_key" ? context.credential : undefined;
-        const keyInfo = runtime.keyInfo(credential);
+        const keyInfo = runtime.keyInfo(context.credential);
         if (!keyInfo) {
           runtime.state.lastError = "No Kenari API key: set KENARI_API_KEY, add it to ~/.pi/agent/secrets.json, or run /login kenari.";
           return;

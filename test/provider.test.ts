@@ -62,6 +62,7 @@ interface SetupOptions {
   snapshotSpecs?: KenariModelSpec[];
   fetchImpl?: typeof fetch;
   now?: () => number;
+  loginTimeoutMs?: number;
 }
 
 function setup(options: SetupOptions = {}): {
@@ -74,13 +75,14 @@ function setup(options: SetupOptions = {}): {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "pi-kenari-provider-"));
   const snapshotFile = path.join(home, "snapshot.json");
   fs.writeFileSync(snapshotFile, snapshotBody(makeSnapshot(options.snapshotSpecs ?? specs(wire("a"), wire("b")))), "utf8");
-  const env = { ...(options.env ?? {}) } as NodeJS.ProcessEnv;
+  const env = { ...options.env } as NodeJS.ProcessEnv;
   const runtime = createKenariRuntime({
     env,
     home,
     fetchImpl: options.fetchImpl ?? (async () => new Response("{}")) as unknown as typeof fetch,
     snapshotFile,
     now: options.now ?? (() => 1_800_000_000_000),
+    loginTimeoutMs: options.loginTimeoutMs,
   });
   return { runtime, env, home, snapshotFile, cleanup: () => fs.rmSync(home, { recursive: true, force: true }) };
 }
@@ -88,7 +90,7 @@ function setup(options: SetupOptions = {}): {
 function refreshContext(options: {
   allowNetwork: boolean;
   stored?: { models: PiModel[] } | undefined;
-  credential?: { type: "api_key"; key: string } | undefined;
+  credential?: { type: "api_key"; key: string } | { type: "oauth"; access: string } | undefined;
 }): { ctx: RefreshContext; publications: PublishCall[] } {
   const publications: PublishCall[] = [];
   const ctx = {
@@ -299,6 +301,66 @@ describe("credentials", () => {
     }
   });
 
+  test("oauth login runs the browser callback flow and stores the key as an oauth credential", { timeout: 5000 }, async () => {
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "https://kenari.id/api/cli-auth/token") return jsonResponse({ key: "kn-browserlogin123" });
+      throw new Error(`unexpected ${url}`);
+    }) as unknown as typeof fetch;
+    const { runtime, cleanup } = setup({ fetchImpl, loginTimeoutMs: 1000 });
+    try {
+      const oauth = runtime.provider.auth.oauth;
+      assert.ok(oauth);
+      assert.ok(oauth.login);
+      const events: unknown[] = [];
+      let callbackDone: Promise<void> | undefined;
+      let callbackError: unknown;
+      const credential = await oauth.login({
+        signal: new AbortController().signal,
+        prompt: async () => {
+          throw new Error("unexpected prompt");
+        },
+        notify: (event: unknown) => {
+          events.push(event);
+          const authUrl = (event as { url?: string }).url;
+          if (!authUrl) return;
+          callbackDone = (async () => {
+            try {
+              const parsed = new URL(authUrl);
+              const port = parsed.searchParams.get("port");
+              const state = parsed.searchParams.get("state");
+              assert.ok(port);
+              assert.ok(state);
+              const response = await fetch(`http://127.0.0.1:${port}/callback?state=${state}&code=oauth-code`);
+              assert.equal(response.status, 200);
+            } catch (error) {
+              callbackError = error;
+            }
+          })();
+        },
+      } as never);
+      await callbackDone;
+      assert.equal(callbackError, undefined);
+      assert.deepEqual(credential, { type: "oauth", access: "kn-browserlogin123", refresh: "", expires: Number.MAX_SAFE_INTEGER });
+      assert.equal(events.length, 1);
+      assert.equal((events[0] as { type?: string }).type, "auth_url");
+      assert.ok(((events[0] as { url?: string }).url ?? "").startsWith("https://kenari.id/cli-auth?"));
+      assert.deepEqual(await oauth.toAuth(credential), { apiKey: "kn-browserlogin123" });
+      assert.deepEqual(await oauth.refresh(credential, new AbortController().signal), credential);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("keyInfo accepts an oauth credential's access token", () => {
+    const { runtime, cleanup } = setup();
+    try {
+      assert.deepEqual(runtime.keyInfo({ type: "oauth", access: "oauth-key" }), { key: "oauth-key", source: "credential" });
+    } finally {
+      cleanup();
+    }
+  });
+
   test("gateway() needs a key", () => {
     const { runtime, env, cleanup } = setup();
     try {
@@ -485,6 +547,32 @@ describe("refreshModels", () => {
       assert.equal(runtime.state.idrPerUsd, 20000);
       assert.equal(runtime.state.fxSource, "KENARI_IDR_PER_USD");
       assert.equal(runtime.state.models[0]?.cost.input, 0.05);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("network refresh uses a stored oauth credential's access key", async () => {
+    let authHeader: string | undefined;
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "https://kenari.id/v1/models") {
+        authHeader = (init?.headers as Record<string, string> | undefined)?.authorization;
+        return jsonResponse({ data: [wire("live-a")] });
+      }
+      throw new Error(`unexpected ${url}`);
+    }) as unknown as typeof fetch;
+    const { runtime, cleanup } = setup({ fetchImpl, env: { KENARI_IDR_PER_USD: "20000" } });
+    try {
+      const { ctx, publications } = refreshContext({
+        allowNetwork: true,
+        credential: { type: "oauth", access: "oauth-key" },
+      });
+      await runtime.provider.refreshModels?.(ctx);
+      assert.equal(authHeader, "Bearer oauth-key");
+      assert.equal(publications.length, 1);
+      applyPublications(publications);
+      assert.equal(runtime.state.models.length, 1);
     } finally {
       cleanup();
     }

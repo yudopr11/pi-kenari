@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import kenariExtension from "../extensions/kenari.ts";
@@ -39,9 +42,15 @@ function fakePi(): { pi: ExtensionAPI; notifications: Notification[]; registered
   return { pi, notifications, registered, handlers, commandOptions };
 }
 
-function fakeCtx(notifications: Notification[]): unknown {
+function fakeCtx(
+  notifications: Notification[],
+  getProviderAuth?: (providerId: string) => Promise<{ auth?: { apiKey?: string }; source?: string } | undefined>,
+): unknown {
   return {
-    modelRegistry: { refresh: async () => ({ aborted: false, errors: new Map() }) },
+    modelRegistry: {
+      refresh: async () => ({ aborted: false, errors: new Map() }),
+      ...(getProviderAuth ? { getProviderAuth } : {}),
+    },
     ui: {
       notify: (message: string, level = "info") => {
         notifications.push({ message, level });
@@ -105,5 +114,51 @@ describe("kenari extension registration", () => {
     assert.ok(handler);
     await handler("models zzzz-no-such-model-zzzz", fakeCtx(notifications));
     assert.match(notifications.at(-1)?.message ?? "", /No Kenari models match/);
+  });
+});
+
+describe("kenari command credentials", () => {
+  test("balance uses Pi's resolved stored credential when env is absent", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalKey = process.env.KENARI_API_KEY;
+    const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
+    const tempAgentDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-kenari-ext-"));
+    const calls: { url: string; authorization: string | undefined }[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      calls.push({ url, authorization: headers.authorization });
+      if (url.endsWith("/v1/account/balance")) {
+        return new Response(
+          JSON.stringify({ balance_micro_idr: 2_000_000, reserved_micro_idr: 500_000, available_micro_idr: 1_500_000, currency: "IDR" }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      throw new Error(`unexpected ${url}`);
+    }) as typeof fetch;
+    delete process.env.KENARI_API_KEY;
+    process.env.PI_CODING_AGENT_DIR = tempAgentDir;
+    try {
+      const { pi, notifications, handlers } = fakePi();
+      kenariExtension(pi);
+      const handler = handlers.get("command:kenari") as (args: string, ctx: unknown) => Promise<void>;
+      assert.ok(handler);
+      const ctx = fakeCtx(notifications, async (providerId) => {
+        assert.equal(providerId, "kenari");
+        return { auth: { apiKey: "kn-browserlogin123" }, source: "OAuth" };
+      });
+      await handler("balance", ctx);
+      assert.equal(notifications.at(-1)?.level, "info");
+      assert.match(notifications.at(-1)?.message ?? "", /Kenari balance:/);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]?.authorization, "Bearer kn-browserlogin123");
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalKey === undefined) delete process.env.KENARI_API_KEY;
+      else process.env.KENARI_API_KEY = originalKey;
+      if (originalAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = originalAgentDir;
+      fs.rmSync(tempAgentDir, { recursive: true, force: true });
+    }
   });
 });
