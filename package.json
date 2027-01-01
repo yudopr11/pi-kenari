@@ -4,6 +4,10 @@
   "description": "Kenari provider for Pi: live model catalog, USD pricing, account status and quota commands.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yudopr11/pi-kenari.git"
+  },
   "engines": {
     "node": ">=22.19.0"
   },
