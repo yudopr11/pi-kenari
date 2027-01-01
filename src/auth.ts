@@ -8,12 +8,23 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import { Gateway, redactCapped } from "./gateway.ts";
 import type { CliLoginGrant } from "./gateway.ts";
 
 export const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 const CALLBACK_HOST = "127.0.0.1";
+const UNKNOWN_PORT_MESSAGE = "cannot read the local callback port";
+
+function asError(cause: unknown): Error {
+  return cause instanceof Error ? cause : new Error(String(cause));
+}
+
+function parseListenPort(address: AddressInfo | string | null): number | null {
+  if (address === null || typeof address === "string") return null;
+  return address.port;
+}
 const CALLBACK_PATH = "/callback";
 const LOGIN_PATH = "/cli-auth";
 
@@ -163,6 +174,9 @@ export async function startCallbackServer(options: {
     resolveCode = resolve;
     rejectCode = reject;
   });
+  // If the server closes before waitForCode() is called (for example when onAuthUrl throws),
+  // the rejection must not surface as an unhandled rejection. waitForCode() still observes it.
+  void codePromise.catch(() => {});
   rejectWait = rejectCode;
 
   const cleanup = (): void => {
@@ -257,17 +271,16 @@ export async function startCallbackServer(options: {
     server.once("error", onError);
     server.once("listening", onListening);
     server.listen(0, CALLBACK_HOST);
-  }).catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`cannot open a local port for the login callback: ${message}`);
+  }).catch((reason) => {
+    throw new Error(`cannot open a local port for the login callback: ${asError(reason).message}`);
   });
 
-  const address = server.address();
-  if (!address || typeof address === "string") {
+  const listenPort = parseListenPort(server.address());
+  if (listenPort === null) {
     server.close();
-    throw new Error("cannot read the local callback port");
+    throw new Error(UNKNOWN_PORT_MESSAGE);
   }
-  port = address.port;
+  port = listenPort;
 
   let closed = false;
   const close = (): void => {
@@ -312,6 +325,7 @@ export async function loginWithBrowser(options: BrowserLoginOptions): Promise<Cl
   const state = createState();
   const timeoutMs = options.timeoutMs ?? LOGIN_TIMEOUT_MS;
   const callback = await startCallbackServer({ state, timeoutMs, signal: options.signal });
+  let code: string;
   try {
     const url = buildLoginUrl({
       origin: options.origin,
@@ -321,17 +335,17 @@ export async function loginWithBrowser(options: BrowserLoginOptions): Promise<Cl
       host: options.host ?? defaultHostLabel(),
     });
     options.onAuthUrl(url);
-    const code = await callback.waitForCode().catch((error: unknown) => {
+    code = await callback.waitForCode().catch((reason) => {
       if (options.signal?.aborted) throw new Error("Login cancelled");
-      throw error instanceof Error ? error : new Error(String(error));
+      throw asError(reason);
     });
-    callback.close();
-    if (options.signal?.aborted) throw new Error("Login cancelled");
-    const gateway = new Gateway({ origin: options.origin, key: null, fetchImpl: options.fetchImpl });
-    const grant = await gateway.exchangeCliCode(code, pkce.verifier, options.signal);
-    if (options.signal?.aborted) throw new Error("Login cancelled");
-    return grant;
   } finally {
+    // Release the loopback port before the network exchange.
     callback.close();
   }
+  if (options.signal?.aborted) throw new Error("Login cancelled");
+  const gateway = new Gateway({ origin: options.origin, key: null, fetchImpl: options.fetchImpl });
+  const grant = await gateway.exchangeCliCode(code, pkce.verifier, options.signal);
+  if (options.signal?.aborted) throw new Error("Login cancelled");
+  return grant;
 }

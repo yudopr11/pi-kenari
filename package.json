@@ -1,6 +1,6 @@
 {
   "name": "pi-kenari",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Kenari provider for Pi: live model catalog, USD pricing, account status and quota commands.",
   "type": "module",
   "license": "MIT",

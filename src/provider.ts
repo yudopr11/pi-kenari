@@ -8,11 +8,12 @@ import { stream, streamSimple } from "@earendil-works/pi-ai/compat";
 import type { AnyModel, Provider } from "@earendil-works/pi-ai/compat";
 import { PROVIDER_ID, isRecord, renderSpecs, selectByPreset } from "./catalog.ts";
 import type { RenderCatalogResult } from "./catalog.ts";
-import { loadConfig, loadSnapshot, resolveKeyInfo, savePreset } from "./config.ts";
+import { loadConfig, loadSnapshot, resolveKeyInfo, savePreset, saveServerTools } from "./config.ts";
 import type { KenariConfig, KeyInfo, LoadedConfig, StoredCredentialLike } from "./config.ts";
+import { withServerTools } from "./server-tools.ts";
+import type { ServerToolName } from "./server-tools.ts";
 import { loginWithBrowser } from "./auth.ts";
 import { Gateway, GatewayError, fetchIdrPerUsd } from "./gateway.ts";
-import type { FxRate } from "./gateway.ts";
 import type { KenariModelSpec, PiApi, PiModel, Preset } from "./types.ts";
 
 export interface RuntimeState {
@@ -55,6 +56,8 @@ export interface RefreshRegistry {
 
 const CHAT_APIS: readonly PiApi[] = ["openai-completions", "openai-responses", "anthropic-messages"];
 const MAX_WARNINGS = 24;
+
+type RefreshContext = Parameters<NonNullable<Provider["refreshModels"]>>[0];
 
 function isPiModel(value: AnyModel): value is PiModel {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.name !== "string") return false;
@@ -116,6 +119,7 @@ export interface KenariRuntime {
   gateway(key?: string | null): Gateway | null;
   refresh(registry: RefreshRegistry, allowNetwork: boolean, force?: boolean): Promise<RefreshOutcome>;
   setPreset(preset: Preset): Promise<string>;
+  setServerTools(tools: readonly ServerToolName[]): Promise<string>;
 }
 
 const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
@@ -177,6 +181,8 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
       rendered: RenderCatalogResult;
       source: RuntimeState["snapshotSource"];
       config: KenariConfig;
+      configWarnings: string[];
+      parsedWarnings?: readonly string[];
       rate: number | null;
       fxSource: string | null;
       specs: KenariModelSpec[];
@@ -187,13 +193,20 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
       persist: { models: snapshot.rendered.models, checkedAt },
       update: () => {
         this.state.config = snapshot.config;
+        this.state.configWarnings = [...snapshot.configWarnings];
         this.state.models = snapshot.rendered.models;
         this.state.specs = snapshot.specs;
         this.state.snapshotSource = snapshot.source;
-        this.state.snapshotFetchedAt = Math.floor(checkedAt / 1000);
+        if (snapshot.source === "live") {
+          this.state.snapshotFetchedAt = Math.floor(checkedAt / 1000);
+        }
         this.state.idrPerUsd = snapshot.rate;
         this.state.fxSource = snapshot.fxSource;
-        this.state.warnings = capWarnings([...this.state.configWarnings, ...snapshot.rendered.warnings]);
+        this.state.warnings = capWarnings([
+          ...snapshot.configWarnings,
+          ...(snapshot.parsedWarnings ?? []),
+          ...snapshot.rendered.warnings,
+        ]);
         this.state.lastCheckedAt = checkedAt;
         this.state.lastError = null;
       },
@@ -267,95 +280,122 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
       getModels: () => runtime.state.models as never,
       getDefaultModelId: () => runtime.state.models[0]?.id,
       chatApis: CHAT_APIS,
-      refreshModels: async (context) => {
-        const { signal } = context;
-        if (context.stored) {
-          const restored = context.stored.models.filter(isPiModel);
-          if (restored.length > 0) {
-            const published = await context.publish({
-              update: () => {
-                runtime.state.models = restored;
-                runtime.state.snapshotSource = "cache";
-              },
-            });
-            if (!published) return;
-          }
-        }
-        const loaded = loadConfig(runtime.env, runtime.home);
-        const config = loaded.config;
-        if (!context.allowNetwork) {
-          const configChanged =
-            JSON.stringify(config) !== JSON.stringify(runtime.state.config) ||
-            JSON.stringify(loaded.warnings) !== JSON.stringify(runtime.state.configWarnings);
-          if (!configChanged && !runtime.configDirty) return;
-          runtime.configDirty = false;
-          const rate = config.idrPerUsd ?? runtime.state.idrPerUsd;
-          const fxSource = config.idrPerUsd !== null ? "KENARI_IDR_PER_USD" : runtime.state.fxSource;
-          const rendered = runtime.renderWithConfig(config, runtime.state.specs, rate);
-          if (JSON.stringify(rendered.models) !== JSON.stringify(runtime.state.models)) {
-            await runtime.applyRendered(context, {
-              rendered,
-              source: runtime.state.snapshotSource,
-              config,
-              rate,
-              fxSource,
-              specs: runtime.state.specs,
-            });
-          } else {
-            runtime.state.config = config;
-            runtime.state.configWarnings = loaded.warnings;
-            runtime.state.warnings = capWarnings([...loaded.warnings, ...rendered.warnings]);
-          }
-          return;
-        }
-        if (signal.aborted) return;
-        const keyInfo = runtime.keyInfo(context.credential);
-        if (!keyInfo) {
-          runtime.state.lastError = "No Kenari API key: set KENARI_API_KEY, add it to ~/.pi/agent/secrets.json, or run /login kenari.";
-          return;
-        }
-        try {
-          const gateway = new Gateway({ origin: config.origin, key: keyInfo.key, fetchImpl: runtime.fetchImpl });
-          const parsed = await gateway.catalog();
-          if (signal.aborted) return;
-          let rate = config.idrPerUsd ?? runtime.state.idrPerUsd;
-          let fxSource = config.idrPerUsd !== null ? "KENARI_IDR_PER_USD" : runtime.state.fxSource;
-          if (config.idrPerUsd === null) {
-            const liveFx: FxRate | null = await fetchIdrPerUsd(runtime.fetchImpl);
-            if (liveFx) {
-              rate = liveFx.idrPerUsd;
-              fxSource = liveFx.source;
-            }
-          }
-          if (signal.aborted) return;
-          const rendered = runtime.renderWithConfig(config, parsed.models, rate);
-          runtime.configDirty = false;
-          const combined = capWarnings([...loaded.warnings, ...parsed.warnings, ...rendered.warnings]);
-          const checkedAt = runtime.clock();
-          await context.publish({
-            persist: { models: rendered.models, checkedAt },
-            update: () => {
-              runtime.state.config = config;
-              runtime.state.models = rendered.models;
-              runtime.state.specs = parsed.models;
-              runtime.state.snapshotSource = "live";
-              runtime.state.snapshotFetchedAt = Math.floor(checkedAt / 1000);
-              runtime.state.idrPerUsd = rate;
-              runtime.state.fxSource = fxSource;
-              runtime.state.warnings = combined;
-              runtime.state.configWarnings = loaded.warnings;
-              runtime.state.lastCheckedAt = checkedAt;
-              runtime.state.lastError = null;
-            },
-          });
-        } catch (error) {
-          if (signal.aborted) return;
-          runtime.state.lastError = error instanceof Error ? error.message : String(error);
-        }
-      },
-      stream: (model, context, streamOptions) => stream(model as never, context as never, streamOptions as never),
-      streamSimple: (model, context, streamOptions) => streamSimple(model as never, context as never, streamOptions as never),
+      refreshModels: (context) => runtime.refreshModels(context),
+      stream: (model, context, streamOptions) =>
+        stream(model as never, context as never, runtime.prepareStreamOptions(model, streamOptions) as never),
+      streamSimple: (model, context, streamOptions) =>
+        streamSimple(model as never, context as never, runtime.prepareStreamOptions(model, streamOptions) as never),
     };
+  }
+
+  private prepareStreamOptions<T>(model: AnyModel, options: T): T {
+    const enabled = this.state.config.serverTools;
+    if (enabled.length === 0) return options;
+    const spec = this.state.specs.find((candidate) => candidate.id === model.id);
+    if (spec?.toolCall !== true) return options;
+    if (!isRecord(options)) return options;
+    return withServerTools(options, enabled) as T;
+  }
+
+  private async refreshModels(context: RefreshContext): Promise<void> {
+    const { signal } = context;
+    if (context.stored) {
+      const restored = context.stored.models.filter(isPiModel);
+      if (restored.length > 0) {
+        const published = await context.publish({
+          update: () => {
+            this.state.models = restored;
+            this.state.snapshotSource = "cache";
+          },
+        });
+        if (!published) return;
+      }
+    }
+    const loaded = loadConfig(this.env, this.home);
+    if (!context.allowNetwork) {
+      await this.refreshOffline(context, loaded);
+      return;
+    }
+    if (signal.aborted) return;
+    const keyInfo = this.keyInfo(context.credential);
+    if (!keyInfo) {
+      this.state.lastError = "No Kenari API key: set KENARI_API_KEY, add it to ~/.pi/agent/secrets.json, or run /login kenari.";
+      return;
+    }
+    await this.refreshOnline(context, loaded.config, keyInfo.key);
+  }
+
+  private async refreshOffline(context: RefreshContext, loaded: LoadedConfig): Promise<void> {
+    const { config } = loaded;
+    const configChanged =
+      JSON.stringify(config) !== JSON.stringify(this.state.config) ||
+      JSON.stringify(loaded.warnings) !== JSON.stringify(this.state.configWarnings);
+    if (!configChanged && !this.configDirty) return;
+    const rate = config.idrPerUsd ?? this.state.idrPerUsd;
+    const fxSource = config.idrPerUsd !== null ? "KENARI_IDR_PER_USD" : this.state.fxSource;
+    const rendered = this.renderWithConfig(config, this.state.specs, rate);
+    if (JSON.stringify(rendered.models) === JSON.stringify(this.state.models)) {
+      this.state.config = config;
+      this.state.configWarnings = loaded.warnings;
+      this.state.warnings = capWarnings([...loaded.warnings, ...rendered.warnings]);
+      this.state.idrPerUsd = rate;
+      this.state.fxSource = fxSource;
+      this.configDirty = false;
+      return;
+    }
+    const published = await this.applyRendered(context, {
+      rendered,
+      source: this.state.snapshotSource,
+      config,
+      configWarnings: loaded.warnings,
+      rate,
+      fxSource,
+      specs: this.state.specs,
+    });
+    if (published) this.configDirty = false;
+  }
+
+  private async refreshOnline(context: RefreshContext, config: KenariConfig, key: string): Promise<void> {
+    const { signal } = context;
+    try {
+      const gateway = new Gateway({ origin: config.origin, key, fetchImpl: this.fetchImpl });
+      const parsed = await gateway.catalog(signal);
+      if (signal.aborted) return;
+      const afterCatalog = loadConfig(this.env, this.home);
+      const configuredRate = afterCatalog.config.idrPerUsd;
+      let rate = configuredRate ?? this.state.idrPerUsd;
+      let fxSource = configuredRate !== null ? "KENARI_IDR_PER_USD" : this.state.fxSource;
+      let latest = afterCatalog;
+      if (configuredRate === null) {
+        const liveFx = await fetchIdrPerUsd(this.fetchImpl, signal);
+        if (signal.aborted) return;
+        if (liveFx) {
+          rate = liveFx.idrPerUsd;
+          fxSource = liveFx.source;
+        }
+        // Re-read after the FX fetch so a preset/tools change made meanwhile is not overwritten.
+        latest = loadConfig(this.env, this.home);
+        if (latest.config.idrPerUsd !== null) {
+          rate = latest.config.idrPerUsd;
+          fxSource = "KENARI_IDR_PER_USD";
+        }
+      }
+      const rendered = this.renderWithConfig(latest.config, parsed.models, rate);
+      const published = await this.applyRendered(context, {
+        rendered,
+        source: "live",
+        config: latest.config,
+        configWarnings: latest.warnings,
+        parsedWarnings: parsed.warnings,
+        rate,
+        fxSource,
+        specs: parsed.models,
+      });
+      if (published) this.configDirty = false;
+    } catch (error) {
+      if (signal.aborted) return;
+      this.state.lastError = error instanceof Error ? error.message : String(error);
+    }
   }
 
   refresh(registry: RefreshRegistry, allowNetwork: boolean, force = true): Promise<RefreshOutcome> {
@@ -371,6 +411,12 @@ const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
   async setPreset(preset: Preset): Promise<string> {
     const file = savePreset(preset, this.env, this.home);
     this.configDirty = true;
+    this.state.config = loadConfig(this.env, this.home).config;
+    return file;
+  }
+
+  async setServerTools(tools: readonly ServerToolName[]): Promise<string> {
+    const file = saveServerTools(tools, this.env, this.home);
     this.state.config = loadConfig(this.env, this.home).config;
     return file;
   }

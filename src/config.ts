@@ -1,7 +1,7 @@
 // Local configuration, credentials and bundled catalog snapshot.
 //
 // Files (under `~/.pi/agent` or `$PI_CODING_AGENT_DIR`):
-//   * `kenari.json`  — optional extension config: { "preset": "all", "idrPerUsd": 16500, "origin": "..." }
+//   * `kenari.json`  — optional extension config: { "preset": "all", "idrPerUsd": 16500, "origin": "...", "serverTools": ["web_search"] }
 //   * `secrets.json` — shared secrets loaded by pi-secrets.js; we read KENARI_API_KEY too so
 //                      auth works even when this extension loads before pi-secrets.js.
 //   * `auth.json`    — Pi's credential store; a key saved by `/login kenari` (API key or
@@ -13,6 +13,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseServerToolList } from "./server-tools.ts";
+import type { ServerToolName } from "./server-tools.ts";
 import { DEFAULT_ORIGIN, parsePreset } from "./catalog.ts";
 import type { JsonObject, JsonValue, KenariModelSpec, Preset } from "./types.ts";
 
@@ -20,6 +22,7 @@ export interface KenariConfig {
   preset: Preset;
   idrPerUsd: number | null;
   origin: string;
+  serverTools: ServerToolName[];
 }
 
 export interface LoadedConfig {
@@ -153,6 +156,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, home: string = 
     else warnings.push("KENARI_IDR_PER_USD must be a positive number; ignoring it");
   }
 
+  let serverTools: ServerToolName[] = [];
+  if (raw.serverTools !== undefined) {
+    const parsedTools = parseServerToolList(raw.serverTools);
+    serverTools = parsedTools.tools;
+    for (const warning of parsedTools.warnings) warnings.push(`kenari.json serverTools: ${warning}`);
+  }
+
   let origin = DEFAULT_ORIGIN;
   const allowHttp = env.KENARI_ALLOW_HTTP === "1";
   const candidate = parseOriginCandidate(env, raw);
@@ -164,11 +174,28 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, home: string = 
     }
   }
 
-  return { config: { preset, idrPerUsd, origin }, warnings, configPath: file };
+  return { config: { preset, idrPerUsd, origin, serverTools }, warnings, configPath: file };
 }
 
 /** Persist the preset in `kenari.json`, keeping any other keys. */
 export function savePreset(preset: Preset, env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  return updateConfig((raw) => {
+    raw.preset = preset;
+  }, env, home);
+}
+
+/** Persist the enabled server tools in `kenari.json`, keeping any other keys. */
+export function saveServerTools(
+  tools: readonly ServerToolName[],
+  env: NodeJS.ProcessEnv = process.env,
+  home: string = os.homedir(),
+): string {
+  return updateConfig((raw) => {
+    raw.serverTools = [...tools];
+  }, env, home);
+}
+
+function updateConfig(mutate: (raw: JsonObject) => void, env: NodeJS.ProcessEnv, home: string): string {
   const file = configPath(env, home);
   let raw: JsonObject = {};
   try {
@@ -176,7 +203,7 @@ export function savePreset(preset: Preset, env: NodeJS.ProcessEnv = process.env,
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  raw.preset = preset;
+  mutate(raw);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(raw, null, 2)}\n`, "utf8");

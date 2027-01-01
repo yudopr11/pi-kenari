@@ -69,7 +69,7 @@ describe("loadConfig", () => {
     const { home, cleanup } = tempHome();
     try {
       const loaded = loadConfig({}, home);
-      assert.deepEqual(loaded.config, { preset: "all", idrPerUsd: null, origin: "https://kenari.id" });
+      assert.deepEqual(loaded.config, { preset: "all", idrPerUsd: null, origin: "https://kenari.id", serverTools: [] });
       assert.deepEqual(loaded.warnings, []);
     } finally {
       cleanup();
@@ -81,7 +81,7 @@ describe("loadConfig", () => {
     try {
       writeJson(configPath({}, home), { preset: "free", idrPerUsd: 17000, origin: "https://proxy.example/k" });
       const loaded = loadConfig({}, home);
-      assert.deepEqual(loaded.config, { preset: "free", idrPerUsd: 17000, origin: "https://proxy.example/k" });
+      assert.deepEqual(loaded.config, { preset: "free", idrPerUsd: 17000, origin: "https://proxy.example/k", serverTools: [] });
       assert.deepEqual(loaded.warnings, []);
     } finally {
       cleanup();

@@ -127,10 +127,6 @@ function hasEffort(spec: KenariModelSpec, level: string): boolean {
   return effortsOf(spec)?.includes(level) ?? false;
 }
 
-export function takesImages(spec: KenariModelSpec): boolean {
-  return spec.takesImages;
-}
-
 function parseModalities(m: JsonObject): string[] {
   const modalities = isRecord(m.modalities) ? m.modalities : {};
   return parseStringItems(modalities.input);
@@ -162,11 +158,6 @@ function parsePrice(pricing: JsonObject): Price {
   const free = pricing.free === true;
   const unit = pricing.unit;
   const knownUnit = unit === undefined || unit === null || unit === "micro_idr_per_1m_tokens";
-  const amount = (key: string): number | null => {
-    if (free) return 0;
-    if (!knownUnit) return null;
-    return parseWholeNumber(pricing[key]);
-  };
   const tiers: PriceTier[] = (Array.isArray(pricing.tiers) ? pricing.tiers : [])
     .filter(isRecord)
     .map((tier) => ({
@@ -179,10 +170,10 @@ function parsePrice(pricing: JsonObject): Price {
     .filter((tier) => tier.aboveInputTokens > 0);
   return {
     free,
-    input: amount("input"),
-    output: amount("output"),
-    cacheRead: amount("cache_read"),
-    cacheWrite: amount("cache_write"),
+    input: amountFrom(pricing, "input", free, knownUnit),
+    output: amountFrom(pricing, "output", free, knownUnit),
+    cacheRead: amountFrom(pricing, "cache_read", free, knownUnit),
+    cacheWrite: amountFrom(pricing, "cache_write", free, knownUnit),
     tiers,
   };
 }
@@ -247,7 +238,6 @@ function parseModelEntry(id: string, entry: JsonObject, warnings: string[]): Ken
   const rawEfforts = parseEfforts(entry.reasoning_options);
   let efforts: string[] | null = null;
   if (rawEfforts !== null) {
-    efforts = rawEfforts;
     const kept = rawEfforts.filter(isEffortLevel);
     const dropped = rawEfforts.length - kept.length;
     if (dropped > 0) {
@@ -458,7 +448,7 @@ export function renderModel(spec: KenariModelSpec, protocol: Protocol, options: 
     provider: providerId,
     baseUrl: baseUrlFor(protocol, options.origin),
     reasoning,
-    input: takesImages(spec) ? ["text", "image"] : ["text"],
+    input: spec.takesImages ? ["text", "image"] : ["text"],
     cost: cost ?? { ...ZERO_COST },
     contextWindow: spec.contextWindow !== null && spec.contextWindow > 0 ? spec.contextWindow : DEFAULT_CONTEXT_WINDOW,
     maxTokens: spec.maxTokens !== null && spec.maxTokens > 0 ? spec.maxTokens : DEFAULT_MAX_TOKENS,
