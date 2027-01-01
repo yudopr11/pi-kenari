@@ -110,7 +110,11 @@ This project uses [Changesets](https://changesets.dev). Add a changeset with any
 npm run changeset
 ```
 
-When ready to release, apply the version bumps and changelog updates, commit the result, and stage the package with `npm run release` (staged publishing is enabled in `.changeset/config.json`). Approve the staged version on npm before it becomes public.
+Releases are automated by the Release workflow using [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (OIDC) — no npm token is stored in GitHub.
+
+1. Add a changeset to your pull request with `npm run changeset`.
+2. After the pull request is merged to `main`, the workflow opens or updates a **Version Packages** pull request with the version bump and changelog update.
+3. Merge the **Version Packages** pull request to publish directly to npm. The workflow runs typecheck and tests, packs the package, and publishes it with provenance.
 
 ## Compatibility
 
