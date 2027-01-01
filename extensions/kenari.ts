@@ -7,7 +7,7 @@ import { formatModelTable, formatRp, formatStatus, maskKey, modelCostSummary, th
 import { GatewayError } from "../src/gateway.ts";
 import { createKenariRuntime } from "../src/provider.ts";
 import type { KenariRuntime } from "../src/provider.ts";
-import type { Balance, Preset, Quota } from "../src/types.ts";
+import type { Balance, JsonValue, Preset, Quota } from "../src/types.ts";
 
 const USAGE = [
   "/kenari — status, balance and quota",
@@ -111,7 +111,7 @@ async function handlePreset(runtime: KenariRuntime, ctx: ExtensionCommandContext
     return;
   }
   const parts = value.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
-  const candidate: unknown = parts.length === 1 ? parts[0] : parts;
+  const candidate: JsonValue = parts.length === 1 ? parts[0] : parts;
   const parsed = parsePreset(candidate);
   if (!parsed.ok) {
     ctx.ui.notify(`Kenari preset: ${parsed.error}`, "error");

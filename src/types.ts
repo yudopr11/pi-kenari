@@ -1,6 +1,18 @@
 // Wire types for the Kenari gateway and the Pi provider schema.
 // Kept dependency-free so the catalog renderer and tests run under plain Node.
 
+export type JsonValue = string | number | boolean | null | undefined | JsonValue[] | JsonObject;
+
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
+
+export interface ProviderCompat {
+  supportsDeveloperRole?: boolean;
+  supportsStore?: boolean;
+  forceAdaptiveThinking?: boolean;
+}
+
 export type Protocol = "openai-chat" | "openai-responses" | "anthropic-messages";
 
 export type PiApi = "openai-completions" | "openai-responses" | "anthropic-messages";
@@ -37,7 +49,7 @@ export interface PiModel {
   cost: ModelCost;
   contextWindow: number;
   maxTokens: number;
-  compat?: Record<string, unknown>;
+  compat?: ProviderCompat;
 }
 
 export type PresetName = "agentic" | "all" | "free";

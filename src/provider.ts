@@ -4,7 +4,7 @@
 // `~/.pi/agent/secrets.json` (same key `pi-secrets.js` loads).
 
 import { stream, streamSimple } from "@earendil-works/pi-ai/compat";
-import type { Provider } from "@earendil-works/pi-ai/compat";
+import type { AnyModel, Provider } from "@earendil-works/pi-ai/compat";
 import { PROVIDER_ID, isRecord, renderSpecs, selectByPreset } from "./catalog.ts";
 import type { RenderCatalogResult } from "./catalog.ts";
 import { loadConfig, loadSnapshot, resolveKeyInfo, savePreset } from "./config.ts";
@@ -53,7 +53,7 @@ export interface RefreshRegistry {
 const CHAT_APIS: readonly PiApi[] = ["openai-completions", "openai-responses", "anthropic-messages"];
 const MAX_WARNINGS = 24;
 
-function isPiModel(value: unknown): value is PiModel {
+function isPiModel(value: AnyModel): value is PiModel {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.name !== "string") return false;
   if (typeof value.api !== "string" || !(CHAT_APIS as readonly string[]).includes(value.api)) return false;
   if (typeof value.baseUrl !== "string" || typeof value.reasoning !== "boolean") return false;
@@ -103,8 +103,7 @@ export function createKenariRuntime(options: KenariRuntimeOptions = {}): KenariR
     lastError: null,
   };
 
-  const runtime = new KenariRuntimeImpl(state, { env, home, fetchImpl, snapshotFile, clock });
-  return runtime;
+  return new KenariRuntimeImpl(state, { env, home, fetchImpl, clock });
 }
 
 export interface KenariRuntime {
@@ -116,13 +115,12 @@ export interface KenariRuntime {
   setPreset(preset: Preset): Promise<string>;
 }
 
-class KenariRuntimeImpl implements KenariRuntime {
+const KenariRuntimeImpl = class KenariRuntimeImpl implements KenariRuntime {
   readonly state: RuntimeState;
   readonly provider: Provider;
   private readonly env: NodeJS.ProcessEnv;
   private readonly home: string | undefined;
   private readonly fetchImpl: typeof fetch;
-  private readonly snapshotFile: string | undefined;
   private readonly clock: () => number;
   private configDirty = false;
 
@@ -132,7 +130,6 @@ class KenariRuntimeImpl implements KenariRuntime {
       env: NodeJS.ProcessEnv;
       home?: string;
       fetchImpl: typeof fetch;
-      snapshotFile?: string;
       clock: () => number;
     },
   ) {
@@ -140,7 +137,6 @@ class KenariRuntimeImpl implements KenariRuntime {
     this.env = options.env;
     this.home = options.home;
     this.fetchImpl = options.fetchImpl;
-    this.snapshotFile = options.snapshotFile;
     this.clock = options.clock;
     this.provider = this.buildProvider();
   }
@@ -150,14 +146,14 @@ class KenariRuntimeImpl implements KenariRuntime {
   }
 
   gateway(key?: string | null): Gateway | null {
-    const keyInfo =
-      key === undefined
-        ? resolveKeyInfo({ env: this.env, home: this.home })
-        : key
-          ? { key, source: "explicit" as const }
-          : null;
-    if (!keyInfo) return null;
-    return new Gateway({ origin: this.state.config.origin, key: keyInfo.key, fetchImpl: this.fetchImpl });
+    let resolvedKey: string | null;
+    if (key === undefined) {
+      resolvedKey = resolveKeyInfo({ env: this.env, home: this.home })?.key ?? null;
+    } else {
+      resolvedKey = key;
+    }
+    if (!resolvedKey) return null;
+    return new Gateway({ origin: this.state.config.origin, key: resolvedKey, fetchImpl: this.fetchImpl });
   }
 
   private renderWithConfig(config: KenariConfig, specs: KenariModelSpec[], rate: number | null): RenderCatalogResult {
@@ -171,25 +167,27 @@ class KenariRuntimeImpl implements KenariRuntime {
 
   private async applyRendered(
     context: Parameters<NonNullable<Provider["refreshModels"]>>[0],
-    rendered: RenderCatalogResult,
-    source: RuntimeState["snapshotSource"],
-    config: KenariConfig,
-    rate: number | null,
-    fxSource: string | null,
-    specs: KenariModelSpec[],
+    snapshot: {
+      rendered: RenderCatalogResult;
+      source: RuntimeState["snapshotSource"];
+      config: KenariConfig;
+      rate: number | null;
+      fxSource: string | null;
+      specs: KenariModelSpec[];
+    },
   ): Promise<boolean> {
     const checkedAt = this.clock();
     return context.publish({
-      persist: { models: rendered.models, checkedAt },
+      persist: { models: snapshot.rendered.models, checkedAt },
       update: () => {
-        this.state.config = config;
-        this.state.models = rendered.models;
-        this.state.specs = specs;
-        this.state.snapshotSource = source;
+        this.state.config = snapshot.config;
+        this.state.models = snapshot.rendered.models;
+        this.state.specs = snapshot.specs;
+        this.state.snapshotSource = snapshot.source;
         this.state.snapshotFetchedAt = Math.floor(checkedAt / 1000);
-        this.state.idrPerUsd = rate;
-        this.state.fxSource = fxSource;
-        this.state.warnings = capWarnings([...this.state.configWarnings, ...rendered.warnings]);
+        this.state.idrPerUsd = snapshot.rate;
+        this.state.fxSource = snapshot.fxSource;
+        this.state.warnings = capWarnings([...this.state.configWarnings, ...snapshot.rendered.warnings]);
         this.state.lastCheckedAt = checkedAt;
         this.state.lastError = null;
       },
@@ -207,7 +205,8 @@ class KenariRuntimeImpl implements KenariRuntime {
           name: "Kenari API key",
           login: async (interaction) => {
             interaction.signal.throwIfAborted();
-            const key = (await interaction.prompt({ type: "secret", message: "Enter Kenari API key" })).trim();
+            const entered = await interaction.prompt({ type: "secret", message: "Enter Kenari API key" });
+            const key = entered.trim();
             interaction.signal.throwIfAborted();
             if (!key) throw new Error("no API key entered");
             const gateway = new Gateway({ origin: runtime.state.config.origin, key, fetchImpl: runtime.fetchImpl });
@@ -265,7 +264,14 @@ class KenariRuntimeImpl implements KenariRuntime {
           const fxSource = config.idrPerUsd !== null ? "KENARI_IDR_PER_USD" : runtime.state.fxSource;
           const rendered = runtime.renderWithConfig(config, runtime.state.specs, rate);
           if (JSON.stringify(rendered.models) !== JSON.stringify(runtime.state.models)) {
-            await runtime.applyRendered(context, rendered, runtime.state.snapshotSource, config, rate, fxSource, runtime.state.specs);
+            await runtime.applyRendered(context, {
+              rendered,
+              source: runtime.state.snapshotSource,
+              config,
+              rate,
+              fxSource,
+              specs: runtime.state.specs,
+            });
           } else {
             runtime.state.config = config;
             runtime.state.configWarnings = loaded.warnings;
@@ -329,7 +335,8 @@ class KenariRuntimeImpl implements KenariRuntime {
       .refresh({ providers: [PROVIDER_ID], allowNetwork, force })
       .then((result) => {
         const error = result.aborted ? "refresh aborted" : (result.errors.get(PROVIDER_ID)?.message ?? this.state.lastError ?? undefined);
-        return { ok: error === undefined, published: error === undefined, ...(error !== undefined ? { error } : {}) };
+        if (error === undefined) return { ok: true, published: true };
+        return { ok: false, published: false, error };
       });
   }
 
@@ -339,6 +346,6 @@ class KenariRuntimeImpl implements KenariRuntime {
     this.state.config = loadConfig(this.env, this.home).config;
     return file;
   }
-}
+};
 
 export { selectByPreset };

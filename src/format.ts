@@ -108,6 +108,12 @@ export function formatStatus(input: StatusInput): string[] {
   return lines;
 }
 
+function apiTag(api: PiModel["api"]): string {
+  if (api === "openai-completions") return "chat";
+  if (api === "openai-responses") return "resp";
+  return "msg";
+}
+
 export interface ModelRow {
   model: PiModel;
   spec: KenariModelSpec | null;
@@ -122,7 +128,7 @@ export function formatModelTable(rows: ModelRow[], now: number): string[] {
     const model = row.model;
     const id = model.id.length > idWidth ? `${model.id.slice(0, idWidth - 1)}…` : model.id.padEnd(idWidth);
     const tags: string[] = [];
-    const api = model.api === "openai-completions" ? "chat" : model.api === "openai-responses" ? "resp" : "msg";
+    const api = apiTag(model.api);
     tags.push(api);
     if (model.reasoning) tags.push("think");
     if (model.input.includes("image")) tags.push("vision");

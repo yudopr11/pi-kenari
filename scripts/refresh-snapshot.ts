@@ -15,6 +15,7 @@ import { parseCatalog, isChat } from "../src/catalog.ts";
 import { loadConfig, resolveKeyInfo, SNAPSHOT_FILE, snapshotBody } from "../src/config.ts";
 import { fetchIdrPerUsd, Gateway } from "../src/gateway.ts";
 import type { Snapshot } from "../src/config.ts";
+import type { JsonValue } from "../src/types.ts";
 
 interface Args {
   from: string | null;
@@ -50,7 +51,12 @@ function parseArgs(argv: string[]): Args {
 async function loadCatalog(args: Args, origin: string, key: string | null) {
   if (args.from !== null) {
     const text = fs.readFileSync(args.from, "utf8");
-    const parsed: unknown = JSON.parse(text);
+    let parsed: JsonValue;
+    try {
+      parsed = JSON.parse(text);
+    } catch (cause) {
+      throw new Error(`cannot parse ${args.from}: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
     return { parsed: parseCatalog(parsed), raw: parsed };
   }
   const gateway = new Gateway({ origin, key });
@@ -86,10 +92,10 @@ async function main(): Promise<void> {
   };
 
   const chat = parsed.models.filter(isChat);
-  const protocols: Record<string, number> = {};
+  const protocols = new Map<string, number>();
   for (const spec of chat) {
     const key = spec.protocols.length > 0 ? spec.protocols.join("+") : "none";
-    protocols[key] = (protocols[key] ?? 0) + 1;
+    protocols.set(key, (protocols.get(key) ?? 0) + 1);
   }
   const reasoning = {
     true: parsed.models.filter((spec) => spec.reasoning.supported === true).length,
@@ -101,7 +107,7 @@ async function main(): Promise<void> {
       {
         entries: parsed.models.length,
         chat: chat.length,
-        protocols,
+        protocols: Object.fromEntries(protocols),
         reasoning,
         withLevels: parsed.models.filter((spec) => spec.reasoning.efforts !== null && spec.reasoning.efforts.length > 0).length,
         free: parsed.models.filter((spec) => spec.price?.free === true).length,
@@ -127,7 +133,7 @@ async function main(): Promise<void> {
   if (SNAPSHOT_FILE !== target) console.log(`note: bundled snapshot path is ${SNAPSHOT_FILE}`);
 }
 
-main().catch((error: unknown) => {
-  console.error(`refresh-snapshot failed: ${error instanceof Error ? error.message : String(error)}`);
+main().catch((cause: unknown) => {
+  console.error(`refresh-snapshot failed: ${cause instanceof Error ? cause.message : String(cause)}`);
   process.exitCode = 1;
 });

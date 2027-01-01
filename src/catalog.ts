@@ -11,6 +11,8 @@
 //     (Pi fills the same values, native providers need explicit numbers).
 
 import type {
+  JsonObject,
+  JsonValue,
   KenariModelSpec,
   ModelCost,
   ModelCostTier,
@@ -21,6 +23,7 @@ import type {
   Price,
   PriceTier,
   Protocol,
+  ProviderCompat,
   ThinkingLevelMap,
 } from "./types.ts";
 
@@ -38,19 +41,19 @@ const INVISIBLE_FORMAT_RE = /[\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u20
 const CONTROL_RE = /\p{Cc}/u;
 const MAX_NAME_CHARS = 80;
 
-const API_NAME: Record<Protocol, PiApi> = {
+const API_NAME = {
   "openai-chat": "openai-completions",
   "openai-responses": "openai-responses",
   "anthropic-messages": "anthropic-messages",
-};
+} satisfies Record<Protocol, PiApi>;
 
-const WIRE_PROTOCOLS: Record<string, Protocol> = {
-  "openai-chat": "openai-chat",
-  "openai-responses": "openai-responses",
-  "anthropic-messages": "anthropic-messages",
-};
+const WIRE_PROTOCOLS = new Map<string, Protocol>([
+  ["openai-chat", "openai-chat"],
+  ["openai-responses", "openai-responses"],
+  ["anthropic-messages", "anthropic-messages"],
+]);
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord<T>(value: T): value is T & JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -93,22 +96,22 @@ export function inertForPi(text: string): string {
   return out.trimStart().replace(/^!+/, "").trim();
 }
 
-function stringItems(value: unknown): string[] {
+function parseStringItems(value: JsonValue): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 /** Non-negative whole number; floats that are mathematically whole (1.0e6) count. */
-export function parseWholeNumber(value: unknown): number | null {
+export function parseWholeNumber(value: JsonValue): number | null {
   if (typeof value !== "number") return null;
   if (!Number.isFinite(value) || value < 0 || !Number.isInteger(value)) return null;
   if (value > Number.MAX_SAFE_INTEGER) return null;
   return value;
 }
 
-function parseEfforts(value: unknown): string[] | null {
+function parseEfforts(value: JsonValue): string[] | null {
   if (!Array.isArray(value)) return null;
   const efforts: string[] = [];
-  for (const item of stringItems(value)) {
+  for (const item of parseStringItems(value)) {
     if (!efforts.includes(item)) efforts.push(item);
   }
   return efforts;
@@ -128,12 +131,12 @@ export function takesImages(spec: KenariModelSpec): boolean {
   return spec.takesImages;
 }
 
-function parseModalities(m: Record<string, unknown>): string[] {
+function parseModalities(m: JsonObject): string[] {
   const modalities = isRecord(m.modalities) ? m.modalities : {};
-  return stringItems(modalities.input);
+  return parseStringItems(modalities.input);
 }
 
-function parseTimestamp(value: unknown): number | null {
+function parseTimestamp(value: JsonValue): number | null {
   if (typeof value === "number") return Number.isInteger(value) ? value : null;
   if (typeof value !== "string") return null;
   const rfc3339 = /^(\d{4})-(\d{2})-(\d{2})[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})$/;
@@ -155,7 +158,7 @@ function parseTimestamp(value: unknown): number | null {
   return Math.floor(ms / 1000);
 }
 
-function parsePrice(pricing: Record<string, unknown>): Price {
+function parsePrice(pricing: JsonObject): Price {
   const free = pricing.free === true;
   const unit = pricing.unit;
   const knownUnit = unit === undefined || unit === null || unit === "micro_idr_per_1m_tokens";
@@ -184,7 +187,7 @@ function parsePrice(pricing: Record<string, unknown>): Price {
   };
 }
 
-function amountFrom(source: Record<string, unknown>, key: string, free: boolean, knownUnit: boolean): number | null {
+function amountFrom(source: JsonObject, key: string, free: boolean, knownUnit: boolean): number | null {
   if (free) return 0;
   if (!knownUnit) return null;
   return parseWholeNumber(source[key]);
@@ -203,7 +206,7 @@ export interface ParseCatalogResult {
 }
 
 /** Parse a `GET /v1/models` body. Throws only when the body is not a catalog at all. */
-export function parseCatalog(body: unknown): ParseCatalogResult {
+export function parseCatalog(body: JsonValue): ParseCatalogResult {
   if (!isRecord(body) || !Array.isArray(body.data)) {
     throw new Error("unexpected Kenari catalog response: no data[]");
   }
@@ -230,7 +233,7 @@ export function parseCatalog(body: unknown): ParseCatalogResult {
   return { models, warnings };
 }
 
-function parseModelEntry(id: string, entry: Record<string, unknown>, warnings: string[]): KenariModelSpec {
+function parseModelEntry(id: string, entry: JsonObject, warnings: string[]): KenariModelSpec {
   const nameRaw = typeof entry.name === "string" ? entry.name : null;
   let name: string | null = null;
   if (nameRaw !== null) {
@@ -253,7 +256,7 @@ function parseModelEntry(id: string, entry: Record<string, unknown>, warnings: s
     efforts = kept;
   }
 
-  const endpoints = stringItems(entry.endpoints);
+  const endpoints = parseStringItems(entry.endpoints);
   const ownedBy = typeof entry.owned_by === "string" ? entry.owned_by : null;
   const chat = endpoints.includes("chat");
   let protocols: Protocol[];
@@ -261,8 +264,8 @@ function parseModelEntry(id: string, entry: Record<string, unknown>, warnings: s
   const wireProtocols = Array.isArray(entry.protocols) ? entry.protocols : null;
   if (wireProtocols !== null) {
     protocols = [];
-    for (const item of stringItems(wireProtocols)) {
-      const mapped = WIRE_PROTOCOLS[item];
+    for (const item of parseStringItems(wireProtocols)) {
+      const mapped = WIRE_PROTOCOLS.get(item);
       if (mapped && !protocols.includes(mapped)) protocols.push(mapped);
     }
   } else if (chat) {
@@ -294,7 +297,7 @@ function parseModelEntry(id: string, entry: Record<string, unknown>, warnings: s
   };
 }
 
-function firstPublished(entry: Record<string, unknown>, keys: string[]): number | null {
+function firstPublished(entry: JsonObject, keys: string[]): number | null {
   for (const key of keys) {
     const value = entry[key];
     if (value !== undefined && value !== null) return parseWholeNumber(value);
@@ -363,7 +366,7 @@ export function thinkingLevelMap(spec: KenariModelSpec): ThinkingLevelMap | null
   return Object.keys(map).length > 0 ? map : null;
 }
 
-export function compatFor(spec: KenariModelSpec, protocol: Protocol): Record<string, unknown> | null {
+export function compatFor(spec: KenariModelSpec, protocol: Protocol): ProviderCompat | null {
   if (protocol === "openai-chat") return { supportsDeveloperRole: false, supportsStore: false };
   if (protocol === "openai-responses") return { supportsDeveloperRole: false };
   return hasEffort(spec, "xhigh") || hasEffort(spec, "max") ? { forceAdaptiveThinking: true } : null;
@@ -508,7 +511,7 @@ export interface RenderCatalogResult {
 }
 
 /** Parse, preset-select and render a catalog body into Pi models. */
-export function renderCatalog(body: unknown, options: RenderCatalogOptions): RenderCatalogResult {
+export function renderCatalog(body: JsonValue, options: RenderCatalogOptions): RenderCatalogResult {
   const parsed = parseCatalog(body);
   const result = renderSpecs(parsed.models, options);
   result.warnings.unshift(...parsed.warnings);
@@ -523,8 +526,8 @@ export function renderSpecs(specs: KenariModelSpec[], options: RenderCatalogOpti
   const selected = selectByPreset(specs, options.preset, options.now);
   const seen = new Set<string>();
   const models: PiModel[] = [];
-  const protocols: Record<string, number> = {};
-  const reasoning: Record<string, number> = { true: 0, false: 0, omitted: 0 };
+  const protocols = new Map<string, number>();
+  const reasoning = new Map<string, number>([["true", 0], ["false", 0], ["omitted", 0]]);
   let withThinkingMap = 0;
   let priced = 0;
   let tiers = 0;
@@ -546,10 +549,10 @@ export function renderSpecs(specs: KenariModelSpec[], options: RenderCatalogOpti
     const rendered = renderModel(spec, protocol, options);
     const model = rendered.model;
     models.push(model);
-    protocols[protocol] = (protocols[protocol] ?? 0) + 1;
+    protocols.set(protocol, (protocols.get(protocol) ?? 0) + 1);
     const reason = reasonsOf(spec);
     const key = reason === null ? "omitted" : String(reason);
-    reasoning[key] = (reasoning[key] ?? 0) + 1;
+    reasoning.set(key, (reasoning.get(key) ?? 0) + 1);
     if (model.thinkingLevelMap) withThinkingMap += 1;
     if (rendered.costKnown) {
       priced += 1;
@@ -573,8 +576,8 @@ export function renderSpecs(specs: KenariModelSpec[], options: RenderCatalogOpti
       chat: specs.filter(isChat).length,
       rendered: models.length,
       skipped,
-      protocols,
-      reasoning,
+      protocols: Object.fromEntries(protocols),
+      reasoning: Object.fromEntries(reasoning),
       withThinkingMap,
       priced,
       tiers,
@@ -586,7 +589,7 @@ export function renderSpecs(specs: KenariModelSpec[], options: RenderCatalogOpti
 export type ParsedPreset = { ok: true; preset: Preset } | { ok: false; error: string };
 
 /** Validate a preset value: "agentic", "all", "free", or a non-empty list of model ids. */
-export function parsePreset(value: unknown): ParsedPreset {
+export function parsePreset(value: JsonValue): ParsedPreset {
   if (value === "agentic" || value === "all" || value === "free") return { ok: true, preset: value };
   if (Array.isArray(value)) {
     if (value.length === 0) return { ok: false, error: "a preset list must name at least one model id" };

@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_ORIGIN, parsePreset } from "./catalog.ts";
-import type { KenariModelSpec, Preset } from "./types.ts";
+import type { JsonObject, JsonValue, KenariModelSpec, Preset } from "./types.ts";
 
 export interface KenariConfig {
   preset: Preset;
@@ -61,14 +61,18 @@ export function configPath(env: NodeJS.ProcessEnv = process.env, home: string = 
   return path.join(agentDir(env, home), "kenari.json");
 }
 
-export type JsonObject = Record<string, unknown>;
-
-function readJsonObject(file: string): JsonObject {
-  const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+function parseJsonObject(file: string): JsonObject {
+  let parsed: JsonValue;
+  try {
+    parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code === "ENOENT") throw cause;
+    throw new Error(`cannot parse ${file}: ${cause instanceof Error ? cause.message : String(cause)}`);
+  }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error(`${file} must contain a JSON object`);
   }
-  return parsed as JsonObject;
+  return parsed;
 }
 
 /**
@@ -96,7 +100,7 @@ export function normalizeOrigin(raw: string, allowHttp = false): string {
   return `${url.origin}${prefix}`;
 }
 
-function parsePositiveNumber(value: unknown): number | null {
+function parsePositiveNumber(value: JsonValue): number | null {
   if (typeof value === "number") return Number.isFinite(value) && value > 0 ? value : null;
   if (typeof value === "string" && value.trim().length > 0) {
     const parsed = Number(value);
@@ -105,12 +109,18 @@ function parsePositiveNumber(value: unknown): number | null {
   return null;
 }
 
+function parseOriginCandidate(env: NodeJS.ProcessEnv, raw: JsonObject): string | undefined {
+  const envOrigin = env.KENARI_BASE_URL?.trim();
+  if (envOrigin) return envOrigin;
+  return typeof raw.origin === "string" ? raw.origin : undefined;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): LoadedConfig {
   const file = configPath(env, home);
   const warnings: string[] = [];
   let raw: JsonObject = {};
   try {
-    raw = readJsonObject(file);
+    raw = parseJsonObject(file);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
       warnings.push(`cannot read ${file}: ${(error as Error).message}; using defaults`);
@@ -137,7 +147,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, home: string = 
 
   let origin = DEFAULT_ORIGIN;
   const allowHttp = env.KENARI_ALLOW_HTTP === "1";
-  const candidate = env.KENARI_BASE_URL?.trim() || (typeof raw.origin === "string" ? raw.origin : undefined);
+  const candidate = parseOriginCandidate(env, raw);
   if (candidate) {
     try {
       origin = normalizeOrigin(candidate, allowHttp);
@@ -154,7 +164,7 @@ export function savePreset(preset: Preset, env: NodeJS.ProcessEnv = process.env,
   const file = configPath(env, home);
   let raw: JsonObject = {};
   try {
-    raw = readJsonObject(file);
+    raw = parseJsonObject(file);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
@@ -167,12 +177,15 @@ export function savePreset(preset: Preset, env: NodeJS.ProcessEnv = process.env,
 }
 
 /** `KENARI_API_KEY` from `secrets.json`, if the file is readable and valid. */
+function parseSecretsKey(data: JsonObject): string | null {
+  const value = data.KENARI_API_KEY;
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
 export function readSecretsKey(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string | null {
   const file = path.join(agentDir(env, home), "secrets.json");
   try {
-    const data = readJsonObject(file);
-    const value = data.KENARI_API_KEY;
-    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+    return parseSecretsKey(parseJsonObject(file));
   } catch {
     return null;
   }
@@ -203,20 +216,19 @@ export interface LoadedSnapshot {
 export function loadSnapshot(file: string = SNAPSHOT_PATH): LoadedSnapshot {
   const warnings: string[] = [];
   try {
-    const obj = readJsonObject(file);
-    const specs = Array.isArray(obj.specs) ? obj.specs.filter(isSnapshotSpec) : [];
-    if (!Array.isArray(obj.specs) || specs.length !== obj.specs.length) {
+    const obj = parseJsonObject(file);
+    const rawSpecs = Array.isArray(obj.specs) ? obj.specs : null;
+    const specs: KenariModelSpec[] = [];
+    if (rawSpecs !== null) {
+      for (const item of rawSpecs) {
+        if (isSnapshotSpec(item)) specs.push(item);
+      }
+    }
+    if (rawSpecs === null || specs.length !== rawSpecs.length) {
       warnings.push(`bundled snapshot ${file} contains malformed specs; some were ignored`);
     }
     return {
-      snapshot: {
-        version: typeof obj.version === "number" ? obj.version : SNAPSHOT_VERSION,
-        fetchedAt: typeof obj.fetchedAt === "number" ? obj.fetchedAt : 0,
-        origin: typeof obj.origin === "string" ? obj.origin : DEFAULT_ORIGIN,
-        idrPerUsd: parsePositiveNumber(obj.idrPerUsd),
-        fxSource: typeof obj.fxSource === "string" ? obj.fxSource : null,
-        specs,
-      },
+      snapshot: { ...parseSnapshotMeta(obj), specs },
       warnings,
     };
   } catch (error) {
@@ -227,13 +239,23 @@ export function loadSnapshot(file: string = SNAPSHOT_PATH): LoadedSnapshot {
   }
 }
 
+function parseSnapshotMeta(obj: JsonObject): Omit<Snapshot, "specs"> {
+  return {
+    version: typeof obj.version === "number" ? obj.version : SNAPSHOT_VERSION,
+    fetchedAt: typeof obj.fetchedAt === "number" ? obj.fetchedAt : 0,
+    origin: typeof obj.origin === "string" ? obj.origin : DEFAULT_ORIGIN,
+    idrPerUsd: parsePositiveNumber(obj.idrPerUsd),
+    fxSource: typeof obj.fxSource === "string" ? obj.fxSource : null,
+  };
+}
+
 function emptySnapshot(): Snapshot {
   return { version: SNAPSHOT_VERSION, fetchedAt: 0, origin: DEFAULT_ORIGIN, idrPerUsd: null, fxSource: null, specs: [] };
 }
 
-function isSnapshotSpec(value: unknown): value is KenariModelSpec {
+function isSnapshotSpec(value: JsonValue): value is JsonValue & KenariModelSpec {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const spec = value as Record<string, unknown>;
+  const spec = value as JsonObject;
   if (typeof spec.id !== "string" || !Array.isArray(spec.endpoints) || !Array.isArray(spec.protocols)) return false;
   if (typeof spec.takesImages !== "boolean") return false;
   if (typeof spec.reasoning !== "object" || spec.reasoning === null) return false;

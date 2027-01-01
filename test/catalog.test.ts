@@ -23,9 +23,9 @@ import {
   thinkingSuffixWarning,
   usdFromMicroIdr,
 } from "../src/catalog.ts";
-import type { KenariModelSpec, PiModel } from "../src/types.ts";
+import type { JsonObject, JsonValue, KenariModelSpec, PiModel } from "../src/types.ts";
 
-function wire(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function wire(overrides: JsonObject = {}): JsonObject {
   return {
     id: "test-model",
     name: "Test Model",
@@ -53,11 +53,11 @@ function wire(overrides: Record<string, unknown> = {}): Record<string, unknown> 
   };
 }
 
-function body(...entries: unknown[]): Record<string, unknown> {
+function body(...entries: JsonValue[]): JsonObject {
   return { object: "list", data: entries };
 }
 
-function spec(overrides: Partial<Record<string, unknown>> = {}): KenariModelSpec {
+function spec(overrides: JsonObject = {}): KenariModelSpec {
   const parsed = parseCatalog(body(wire(overrides)));
   const model = parsed.models[0];
   assert.ok(model, "expected a parsed model");

@@ -9,13 +9,12 @@ import { agentDir, configPath, savePreset, snapshotBody } from "../src/config.ts
 import type { Snapshot } from "../src/config.ts";
 import { createKenariRuntime } from "../src/provider.ts";
 import type { KenariRuntime, RefreshRegistry } from "../src/provider.ts";
-import type { KenariModelSpec, PiModel } from "../src/types.ts";
+import type { JsonObject, KenariModelSpec, PiModel } from "../src/types.ts";
 
 type RefreshContext = Parameters<NonNullable<Provider["refreshModels"]>>[0];
 type PublishCall = { persist?: { models: PiModel[]; checkedAt?: number }; update?: () => void };
-type ApiKeyAuth = NonNullable<Provider["auth"]["apiKey"]>;
 
-function wire(id: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function wire(id: string, overrides: JsonObject = {}): JsonObject {
   return {
     id,
     name: id.toUpperCase(),
@@ -43,7 +42,7 @@ function wire(id: string, overrides: Record<string, unknown> = {}): Record<strin
   };
 }
 
-function specs(...entries: Record<string, unknown>[]): KenariModelSpec[] {
+function specs(...entries: JsonObject[]): KenariModelSpec[] {
   return parseCatalog({ object: "list", data: entries }).models;
 }
 
@@ -407,7 +406,7 @@ describe("refreshModels", () => {
       if (url === "https://open.er-api.com/v6/latest/USD") return jsonResponse({ rates: { IDR: 19000 } });
       throw new Error(`unexpected ${url}`);
     }) as unknown as typeof fetch;
-    const { runtime, env, cleanup } = setup({ fetchImpl, env: { KENARI_API_KEY: "k" } });
+    const { runtime, cleanup } = setup({ fetchImpl, env: { KENARI_API_KEY: "k" } });
     try {
       const { ctx, publications } = refreshContext({ allowNetwork: true });
       await runtime.provider.refreshModels?.(ctx);

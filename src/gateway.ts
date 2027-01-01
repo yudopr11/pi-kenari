@@ -6,12 +6,17 @@
 
 import { parseCatalog } from "./catalog.ts";
 import type { ParseCatalogResult } from "./catalog.ts";
-import type { Balance, Quota, QuotaCoupon, QuotaPlan, QuotaWindow } from "./types.ts";
+import type { Balance, JsonObject, JsonValue, Quota, QuotaCoupon, QuotaPlan, QuotaWindow } from "./types.ts";
 import { isRecord, parseWholeNumber } from "./catalog.ts";
 
 export type GatewayErrorKind = "unauthorized" | "restricted" | "http" | "network" | "shape";
 
-export class GatewayError extends Error {
+export interface GatewayError extends Error {
+  readonly kind: GatewayErrorKind;
+  readonly status: number | undefined;
+}
+
+export const GatewayError = class GatewayError extends Error {
   readonly kind: GatewayErrorKind;
   readonly status: number | undefined;
 
@@ -21,7 +26,7 @@ export class GatewayError extends Error {
     this.kind = kind;
     this.status = status;
   }
-}
+};
 
 export interface GatewayOptions {
   origin: string;
@@ -33,14 +38,16 @@ export interface GatewayOptions {
 const DEFAULT_TIMEOUT_MS = 15_000;
 const DETAIL_CAP = 200;
 const KEYS_URL = "https://kenari.id/keys";
+const ER_API_URL = "https://open.er-api.com/v6/latest/USD";
+const FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR";
 
-function causeOf(error: unknown): string {
-  if (error instanceof Error) {
-    const cause = (error as Error & { cause?: unknown }).cause;
-    if (cause instanceof Error && cause.message) return cause.message;
-    return error.message;
+function causeOf(cause: unknown): string {
+  if (cause instanceof Error) {
+    const nested = (cause as Error & { cause?: unknown }).cause;
+    if (nested instanceof Error && nested.message) return nested.message;
+    return cause.message;
   }
-  return String(error);
+  return String(cause);
 }
 
 /** Drop long token-like runs, then cap at 200 chars, like kenari-cli's `redact_capped`. */
@@ -49,11 +56,11 @@ export function redactCapped(text: string, cap: number = DETAIL_CAP): string {
   return redacted.length > cap ? `${redacted.slice(0, cap)}…` : redacted;
 }
 
-function checkResponse(status: number, bodyText: string, what: string): void {
+function validateResponse(status: number, bodyText: string, what: string): void {
   if (status >= 200 && status < 300) return;
-  let parsed: Record<string, unknown> | null = null;
+  let parsed: JsonObject | null = null;
   try {
-    const value: unknown = JSON.parse(bodyText);
+    const value: JsonValue = JSON.parse(bodyText);
     if (isRecord(value)) parsed = value;
   } catch {
     parsed = null;
@@ -80,7 +87,15 @@ function checkResponse(status: number, bodyText: string, what: string): void {
   throw new GatewayError("http", `Kenari ${what} error (HTTP ${status})${detail}. ${hint}`, status);
 }
 
-export class Gateway {
+export interface Gateway {
+  readonly origin: string;
+  getJson(path: string, what: string): Promise<JsonObject>;
+  catalog(): Promise<ParseCatalogResult>;
+  balance(): Promise<Balance>;
+  quota(): Promise<Quota>;
+}
+
+export const Gateway = class Gateway {
   readonly origin: string;
   private readonly key: string | null;
   private readonly timeoutMs: number;
@@ -93,9 +108,10 @@ export class Gateway {
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
-  async getJson(path: string, what: string): Promise<Record<string, unknown>> {
-    const headers: Record<string, string> = { accept: "application/json" };
-    if (this.key) headers.authorization = `Bearer ${this.key}`;
+  async getJson(path: string, what: string): Promise<JsonObject> {
+    const headers = this.key
+      ? { accept: "application/json", authorization: `Bearer ${this.key}` }
+      : { accept: "application/json" };
     let response: Response;
     try {
       response = await this.fetchImpl(`${this.origin}${path}`, {
@@ -113,8 +129,8 @@ export class Gateway {
     } catch (error) {
       throw new GatewayError("network", `cannot read Kenari ${what} response: ${causeOf(error)}`);
     }
-    checkResponse(response.status, bodyText, what);
-    let parsed: unknown;
+    validateResponse(response.status, bodyText, what);
+    let parsed: JsonValue;
     try {
       parsed = JSON.parse(bodyText);
     } catch {
@@ -144,9 +160,9 @@ export class Gateway {
     const body = await this.getJson("/v1/account/quota", "account");
     return parseQuota(body);
   }
-}
+};
 
-export function parseBalance(body: Record<string, unknown>): Balance {
+export function parseBalance(body: JsonObject): Balance {
   const balance = parseWholeNumber(body.balance_micro_idr);
   const reserved = parseWholeNumber(body.reserved_micro_idr) ?? 0;
   const available = parseWholeNumber(body.available_micro_idr);
@@ -154,15 +170,16 @@ export function parseBalance(body: Record<string, unknown>): Balance {
     throw new GatewayError("shape", "Kenari balance response did not include balance_micro_idr");
   }
   const currency = typeof body.currency === "string" ? body.currency : undefined;
-  return {
+  const result: Balance = {
     balance_micro_idr: balance ?? 0,
     reserved_micro_idr: reserved,
     available_micro_idr: available ?? Math.max(0, (balance ?? 0) - reserved),
-    ...(currency ? { currency } : {}),
   };
+  if (currency) result.currency = currency;
+  return result;
 }
 
-function parseWindow(value: unknown): QuotaWindow | null {
+function parseWindow(value: JsonValue): QuotaWindow | null {
   if (!isRecord(value)) return null;
   const used = parseWholeNumber(value.used_rp);
   const remaining = parseWholeNumber(value.remaining_rp);
@@ -170,16 +187,17 @@ function parseWindow(value: unknown): QuotaWindow | null {
   if (used === null && remaining === null) return null;
   const budget = parseWholeNumber(value.budget_rp);
   const frac = typeof value.used_frac === "number" && Number.isFinite(value.used_frac) ? value.used_frac : undefined;
-  return {
+  const result: QuotaWindow = {
     used_rp: used ?? 0,
     remaining_rp: remaining ?? Math.max(0, (budget ?? 0) - (used ?? 0)),
     resets_at: resetsAt,
-    ...(budget !== null ? { budget_rp: budget } : {}),
-    ...(frac !== undefined ? { used_frac: frac } : {}),
   };
+  if (budget !== null) result.budget_rp = budget;
+  if (frac !== undefined) result.used_frac = frac;
+  return result;
 }
 
-function parsePlan(value: unknown): QuotaPlan | null {
+function parsePlan(value: JsonValue): QuotaPlan | null {
   if (!isRecord(value)) return null;
   const name = typeof value.name === "string" ? value.name : "";
   const windowsRaw = isRecord(value.windows) ? value.windows : {};
@@ -191,7 +209,7 @@ function parsePlan(value: unknown): QuotaPlan | null {
   return { name, windows };
 }
 
-function parseCoupon(value: unknown): QuotaCoupon | null {
+function parseCoupon(value: JsonValue): QuotaCoupon | null {
   if (!isRecord(value)) return null;
   const name = typeof value.name === "string" ? value.name : "";
   const used = parseWholeNumber(value.used_rp) ?? 0;
@@ -200,23 +218,25 @@ function parseCoupon(value: unknown): QuotaCoupon | null {
   const scope = Array.isArray(value.scope_models)
     ? value.scope_models.filter((item): item is string => typeof item === "string")
     : undefined;
-  return {
+  const result: QuotaCoupon = {
     name,
     used_rp: used,
-    ...(remaining !== null ? { remaining_rp: remaining } : {}),
     expires_at: expiresAt,
-    ...(scope && scope.length > 0 ? { scope_models: scope } : {}),
   };
+  if (remaining !== null) result.remaining_rp = remaining;
+  if (scope && scope.length > 0) result.scope_models = scope;
+  return result;
 }
 
-export function parseQuota(body: Record<string, unknown>): Quota {
+export function parseQuota(body: JsonObject): Quota {
   const alertRaw = parseWholeNumber(body.alert_pct);
   const alertPct = alertRaw !== null && alertRaw <= 100 ? alertRaw : undefined;
-  return {
+  const result: Quota = {
     plan: parsePlan(body.plan),
     coupon: parseCoupon(body.coupon),
-    ...(alertPct !== undefined ? { alert_pct: alertPct } : {}),
   };
+  if (alertPct !== undefined) result.alert_pct = alertPct;
+  return result;
 }
 
 export interface FxRate {
@@ -224,7 +244,7 @@ export interface FxRate {
   source: string;
 }
 
-async function fetchJsonObject(url: string, fetchImpl: typeof fetch): Promise<Record<string, unknown> | null> {
+async function fetchJsonObject(url: string, fetchImpl: typeof fetch): Promise<JsonObject | null> {
   try {
     const response = await fetchImpl(url, {
       method: "GET",
@@ -232,28 +252,28 @@ async function fetchJsonObject(url: string, fetchImpl: typeof fetch): Promise<Re
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) return null;
-    const value: unknown = await response.json();
+    const value = (await response.json()) as JsonValue;
     return isRecord(value) ? value : null;
   } catch {
     return null;
   }
 }
 
-function plausibleRate(value: unknown): number | null {
+function parsePlausibleRate(value: JsonValue): number | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 1000 || value > 1_000_000) return null;
   return Math.round(value * 100) / 100;
 }
 
 /** Live USD→IDR rate from open.er-api.com, then frankfurter.dev. `null` when both fail. */
 export async function fetchIdrPerUsd(fetchImpl: typeof fetch = fetch): Promise<FxRate | null> {
-  const erApi = await fetchJsonObject("https://open.er-api.com/v6/latest/USD", fetchImpl);
+  const erApi = await fetchJsonObject(ER_API_URL, fetchImpl);
   const erRates = erApi && isRecord(erApi.rates) ? erApi.rates : null;
-  const er = plausibleRate(erRates?.IDR);
+  const er = parsePlausibleRate(erRates?.IDR);
   if (er !== null) return { idrPerUsd: er, source: "open.er-api.com" };
 
-  const frankfurter = await fetchJsonObject("https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR", fetchImpl);
+  const frankfurter = await fetchJsonObject(FRANKFURTER_URL, fetchImpl);
   const frankRates = frankfurter && isRecord(frankfurter.rates) ? frankfurter.rates : null;
-  const frank = plausibleRate(frankRates?.IDR);
+  const frank = parsePlausibleRate(frankRates?.IDR);
   if (frank !== null) return { idrPerUsd: frank, source: "frankfurter.dev" };
 
   return null;
