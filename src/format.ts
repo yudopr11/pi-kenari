@@ -67,14 +67,49 @@ export interface StatusInput {
   errors: string[];
 }
 
+function clampPercent(value: number): number {
+  return Math.min(100, Math.max(0, value));
+}
+
+/** Format a percentage with up to one decimal place, dropping a trailing `.0`. */
+export function formatPercent(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1)}%`;
+}
+
+/** Percentage of a quota window still remaining, when enough data is present. */
+export function windowPercentLeft(window: QuotaWindow): number | null {
+  if (window.used_frac !== undefined && Number.isFinite(window.used_frac)) {
+    return clampPercent((1 - window.used_frac) * 100);
+  }
+  if (window.budget_rp !== undefined && window.budget_rp > 0) {
+    return clampPercent((window.remaining_rp / window.budget_rp) * 100);
+  }
+  const total = window.remaining_rp + window.used_rp;
+  return total > 0 ? clampPercent((window.remaining_rp / total) * 100) : null;
+}
+
+/** Percentage of a coupon still remaining, when enough data is present. */
+export function couponPercentLeft(coupon: QuotaCoupon): number | null {
+  if (coupon.remaining_rp === undefined) return null;
+  const total = coupon.remaining_rp + coupon.used_rp;
+  return total > 0 ? clampPercent((coupon.remaining_rp / total) * 100) : null;
+}
+
+function percentSuffix(percent: number | null): string {
+  return percent === null ? "" : ` (${formatPercent(percent)} left)`;
+}
+
 function windowLine(label: string, window: QuotaWindow): string {
   const budget = window.budget_rp !== undefined ? ` / ${formatRpWhole(window.budget_rp)}` : "";
   const resets = window.resets_at ? ` · resets ${window.resets_at}` : "";
-  return `  ${label}: ${formatRpWhole(window.remaining_rp)} left${budget} · ${formatRpWhole(window.used_rp)} used${resets}`;
+  const percent = percentSuffix(windowPercentLeft(window));
+  return `  ${label}: ${formatRpWhole(window.remaining_rp)} left${budget}${percent} · ${formatRpWhole(window.used_rp)} used${resets}`;
 }
 
 function couponLine(coupon: QuotaCoupon): string {
-  const left = coupon.remaining_rp !== undefined ? `${formatRpWhole(coupon.remaining_rp)} left · ` : "";
+  const percent = percentSuffix(couponPercentLeft(coupon));
+  const left = coupon.remaining_rp !== undefined ? `${formatRpWhole(coupon.remaining_rp)} left${percent} · ` : "";
   const scope = coupon.scope_models && coupon.scope_models.length > 0 ? ` · ${coupon.scope_models.join(", ")}` : "";
   return `  coupon ${coupon.name || "unnamed"}: ${left}${formatRpWhole(coupon.used_rp)} used${scope}${coupon.expires_at ? ` · expires ${coupon.expires_at}` : ""}`;
 }

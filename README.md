@@ -38,12 +38,12 @@ Presets:
 
 ## `/kenari` commands
 
-- `/kenari` or `/kenari status` — gateway, key source, FX rate, model count, balance, plan quota and coupon
+- `/kenari` or `/kenari status` — gateway, key source, FX rate, model count, balance, plan quota and coupon (money and percent left)
 - `/kenari models [filter]` — list rendered models with protocol, thinking, vision, sunset and cost
 - `/kenari refresh` — fetch the live catalog and IDR/USD rate now
 - `/kenari preset [agentic|all|free|id,id,…]` — show or change the model preset
 - `/kenari balance` — account balance only
-- `/kenari quota` — plan and coupon quota only
+- `/kenari quota` — plan and coupon quota only, with percent left
 - `/kenari help`
 
 Refreshed models are persisted by Pi in `models-store.json` and restored on the next offline start.
@@ -53,7 +53,7 @@ Refreshed models are persisted by Pi in `models-store.json` and restored on the 
 - **USD pricing** — `micro_idr_per_1m_tokens` is converted to USD per 1M tokens with a live IDR/USD rate (`open.er-api.com`, fallback `frankfurter.dev`), including tier pricing and free models.
 - **Explicit defaults** — `contextWindow` / `maxTokens` carry Pi's defaults instead of being omitted, as native providers expect explicit numbers.
 - **Per-entry degradation** — a partly malformed catalog degrades entry by entry with warnings instead of failing the whole refresh.
-- **IDR display** — Vietnamese-style `Rp` formatting for balance and quota, matching kenari-cli's account screens.
+- **IDR display** — Vietnamese-style `Rp` formatting for balance and quota, matching kenari-cli's account screens, plus percent left for quota windows and coupons.
 - **Commands and auth** — `/kenari` status, balance, quota, models and refresh, plus `/login kenari` with key validation against `/v1/account/balance`.
 - **Catalog caching** — a bundled snapshot ships in the package and network refreshes persist to `models-store.json`.
 
