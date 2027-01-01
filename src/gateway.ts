@@ -64,12 +64,12 @@ export function redactCapped(text: string, cap: number = DETAIL_CAP): string {
 const CLI_KEY_RE = /^kn-[A-Za-z0-9_-]{8,}$/;
 
 /** Same shape check as kenari-cli's `ApiKey::parse`: `kn-` plus 8+ [A-Za-z0-9_-]. */
-export function isKenariKey(value: unknown): value is string {
+export function isKenariKey(value: JsonValue): value is string {
   return typeof value === "string" && CLI_KEY_RE.test(value);
 }
 
 /** Redacted `: detail` suffix for a failed login exchange (same rules as kenari-cli). */
-function exchangeErrorDetail(bodyText: string): string {
+function parseExchangeErrorDetail(bodyText: string): string {
   const trimmed = bodyText.trim();
   if (!trimmed) return "";
   let raw = trimmed;
@@ -83,6 +83,19 @@ function exchangeErrorDetail(bodyText: string): string {
     // Plain-text error body; use it as-is.
   }
   return `: ${redactCapped(raw)}`;
+}
+
+function parseCliLoginGrant(parsed: JsonValue, status: number): CliLoginGrant {
+  if (!isRecord(parsed)) {
+    throw new GatewayError("shape", "Kenari login response is not a JSON object", status);
+  }
+  const key = typeof parsed.key === "string" ? parsed.key.trim() : "";
+  if (!isKenariKey(key)) {
+    throw new GatewayError("shape", `Kenari returned a key that does not look right. Create one at ${KEYS_URL}`, status);
+  }
+  const grant: CliLoginGrant = { key };
+  if (typeof parsed.prefix === "string" && parsed.prefix.trim().length > 0) grant.prefix = parsed.prefix.trim();
+  return grant;
 }
 
 function validateResponse(status: number, bodyText: string, what: string): void {
@@ -118,11 +131,11 @@ function validateResponse(status: number, bodyText: string, what: string): void 
 
 export interface Gateway {
   readonly origin: string;
-  getJson(path: string, what: string): Promise<JsonObject>;
+  getJson(path: string, what: string, signal?: AbortSignal): Promise<JsonObject>;
   exchangeCliCode(code: string, verifier: string, signal?: AbortSignal): Promise<CliLoginGrant>;
-  catalog(): Promise<ParseCatalogResult>;
-  balance(): Promise<Balance>;
-  quota(): Promise<Quota>;
+  catalog(signal?: AbortSignal): Promise<ParseCatalogResult>;
+  balance(signal?: AbortSignal): Promise<Balance>;
+  quota(signal?: AbortSignal): Promise<Quota>;
 }
 
 export const Gateway = class Gateway {
@@ -138,25 +151,32 @@ export const Gateway = class Gateway {
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
-  async getJson(path: string, what: string): Promise<JsonObject> {
+  async getJson(path: string, what: string, signal?: AbortSignal): Promise<JsonObject> {
+    if (signal?.aborted) throw new GatewayError("network", "Kenari request cancelled");
     const headers = this.key
       ? { accept: "application/json", authorization: `Bearer ${this.key}` }
       : { accept: "application/json" };
+    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     let response: Response;
     try {
       response = await this.fetchImpl(`${this.origin}${path}`, {
         method: "GET",
         headers,
         redirect: "error",
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal: requestSignal,
       });
     } catch (error) {
+      if (signal?.aborted) throw new GatewayError("network", "Kenari request cancelled");
+      if (timeout.aborted) throw new GatewayError("network", `Kenari ${what} timed out after ${this.timeoutMs / 1000}s.`);
       throw new GatewayError("network", `cannot reach ${this.origin}: ${causeOf(error)}`);
     }
     let bodyText: string;
     try {
       bodyText = await response.text();
     } catch (error) {
+      if (signal?.aborted) throw new GatewayError("network", "Kenari request cancelled");
+      if (timeout.aborted) throw new GatewayError("network", `Kenari ${what} timed out after ${this.timeoutMs / 1000}s.`);
       throw new GatewayError("network", `cannot read Kenari ${what} response: ${causeOf(error)}`);
     }
     validateResponse(response.status, bodyText, what);
@@ -201,7 +221,7 @@ export const Gateway = class Gateway {
     }
     if (signal?.aborted) throw new Error("Login cancelled");
     if (status < 200 || status >= 300) {
-      const detail = exchangeErrorDetail(bodyText);
+      const detail = parseExchangeErrorDetail(bodyText);
       throw new GatewayError("http", `login failed (HTTP ${status})${detail}. Run /login kenari again.`, status);
     }
     let parsed: JsonValue;
@@ -210,20 +230,11 @@ export const Gateway = class Gateway {
     } catch {
       throw new GatewayError("shape", "Kenari login response is not valid JSON", status);
     }
-    if (!isRecord(parsed)) {
-      throw new GatewayError("shape", "Kenari login response is not a JSON object", status);
-    }
-    const key = typeof parsed.key === "string" ? parsed.key.trim() : "";
-    if (!isKenariKey(key)) {
-      throw new GatewayError("shape", `Kenari returned a key that does not look right. Create one at ${KEYS_URL}`, status);
-    }
-    const grant: CliLoginGrant = { key };
-    if (typeof parsed.prefix === "string" && parsed.prefix.trim().length > 0) grant.prefix = parsed.prefix.trim();
-    return grant;
+    return parseCliLoginGrant(parsed, status);
   }
 
-  async catalog(): Promise<ParseCatalogResult> {
-    const body = await this.getJson("/v1/models", "catalog");
+  async catalog(signal?: AbortSignal): Promise<ParseCatalogResult> {
+    const body = await this.getJson("/v1/models", "catalog", signal);
     try {
       return parseCatalog(body);
     } catch (error) {
@@ -231,13 +242,13 @@ export const Gateway = class Gateway {
     }
   }
 
-  async balance(): Promise<Balance> {
-    const body = await this.getJson("/v1/account/balance", "account");
+  async balance(signal?: AbortSignal): Promise<Balance> {
+    const body = await this.getJson("/v1/account/balance", "account", signal);
     return parseBalance(body);
   }
 
-  async quota(): Promise<Quota> {
-    const body = await this.getJson("/v1/account/quota", "account");
+  async quota(signal?: AbortSignal): Promise<Quota> {
+    const body = await this.getJson("/v1/account/quota", "account", signal);
     return parseQuota(body);
   }
 };
@@ -324,14 +335,27 @@ export interface FxRate {
   source: string;
 }
 
-async function fetchJsonObject(url: string, fetchImpl: typeof fetch): Promise<JsonObject | null> {
+async function fetchJsonObject(url: string, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<JsonObject | null> {
+  if (signal?.aborted) return null;
+  const timeout = AbortSignal.timeout(8_000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
     const response = await fetchImpl(url, {
       method: "GET",
       headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(8_000),
+      signal: requestSignal,
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      const body = response.body;
+      if (body !== null) {
+        try {
+          await body.cancel();
+        } catch {
+          // Nothing else to do with a failed response body.
+        }
+      }
+      return null;
+    }
     const value = (await response.json()) as JsonValue;
     return isRecord(value) ? value : null;
   } catch {
@@ -345,13 +369,15 @@ function parsePlausibleRate(value: JsonValue): number | null {
 }
 
 /** Live USD→IDR rate from open.er-api.com, then frankfurter.dev. `null` when both fail. */
-export async function fetchIdrPerUsd(fetchImpl: typeof fetch = fetch): Promise<FxRate | null> {
-  const erApi = await fetchJsonObject(ER_API_URL, fetchImpl);
+export async function fetchIdrPerUsd(fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<FxRate | null> {
+  if (signal?.aborted) return null;
+  const erApi = await fetchJsonObject(ER_API_URL, fetchImpl, signal);
   const erRates = erApi && isRecord(erApi.rates) ? erApi.rates : null;
   const er = parsePlausibleRate(erRates?.IDR);
   if (er !== null) return { idrPerUsd: er, source: "open.er-api.com" };
+  if (signal?.aborted) return null;
 
-  const frankfurter = await fetchJsonObject(FRANKFURTER_URL, fetchImpl);
+  const frankfurter = await fetchJsonObject(FRANKFURTER_URL, fetchImpl, signal);
   const frankRates = frankfurter && isRecord(frankfurter.rates) ? frankfurter.rates : null;
   const frank = parsePlausibleRate(frankRates?.IDR);
   if (frank !== null) return { idrPerUsd: frank, source: "frankfurter.dev" };

@@ -82,26 +82,31 @@ async function main(): Promise<void> {
   const { rate, source } = await resolveRate(args, config.config.idrPerUsd);
   if (rate === null) console.warn("warning: no USD/IDR rate; snapshot cost will fall back to the runtime rate");
 
+  const chat = parsed.models.filter(isChat);
   const snapshot: Snapshot = {
     version: 1,
     fetchedAt: Math.floor(Date.now() / 1000),
     origin,
     idrPerUsd: rate,
     fxSource: source === "unavailable" ? null : source,
-    specs: parsed.models.filter(isChat),
+    specs: chat,
   };
 
-  const chat = parsed.models.filter(isChat);
   const protocols = new Map<string, number>();
-  for (const spec of chat) {
-    const key = spec.protocols.length > 0 ? spec.protocols.join("+") : "none";
-    protocols.set(key, (protocols.get(key) ?? 0) + 1);
+  const reasoning = { true: 0, false: 0, omitted: 0 };
+  let withLevels = 0;
+  let free = 0;
+  for (const spec of parsed.models) {
+    if (isChat(spec)) {
+      const key = spec.protocols.length > 0 ? spec.protocols.join("+") : "none";
+      protocols.set(key, (protocols.get(key) ?? 0) + 1);
+    }
+    if (spec.reasoning.supported === true) reasoning.true += 1;
+    else if (spec.reasoning.supported === false) reasoning.false += 1;
+    else reasoning.omitted += 1;
+    if (spec.reasoning.efforts !== null && spec.reasoning.efforts.length > 0) withLevels += 1;
+    if (spec.price?.free === true) free += 1;
   }
-  const reasoning = {
-    true: parsed.models.filter((spec) => spec.reasoning.supported === true).length,
-    false: parsed.models.filter((spec) => spec.reasoning.supported === false).length,
-    omitted: parsed.models.filter((spec) => spec.reasoning.supported === null).length,
-  };
   console.log(
     JSON.stringify(
       {
@@ -109,8 +114,8 @@ async function main(): Promise<void> {
         chat: chat.length,
         protocols: Object.fromEntries(protocols),
         reasoning,
-        withLevels: parsed.models.filter((spec) => spec.reasoning.efforts !== null && spec.reasoning.efforts.length > 0).length,
-        free: parsed.models.filter((spec) => spec.price?.free === true).length,
+        withLevels,
+        free,
         rate,
         fxSource: snapshot.fxSource,
         bytes: Buffer.byteLength(JSON.stringify(raw)),

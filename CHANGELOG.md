@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+### Minor Changes
+
+- Add opt-in Kenari server tools (`kenari:*`), configurable with `/kenari tools` or `kenari.json` → `serverTools`, disabled by default and injected only into tool-capable models.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -7,6 +7,8 @@ import { formatModelTable, formatRp, formatStatus, maskKey, modelCostSummary, th
 import { GatewayError } from "../src/gateway.ts";
 import { createKenariRuntime } from "../src/provider.ts";
 import type { KenariRuntime } from "../src/provider.ts";
+import { SERVER_TOOLS, SERVER_TOOL_NAMES, normalizeServerToolName } from "../src/server-tools.ts";
+import type { ServerToolName } from "../src/server-tools.ts";
 import type { Balance, JsonValue, Preset, Quota } from "../src/types.ts";
 
 const USAGE = [
@@ -14,15 +16,16 @@ const USAGE = [
   "/kenari models [filter] — list the rendered Kenari models",
   "/kenari refresh — fetch the live catalog and IDR/USD rate now",
   "/kenari preset [agentic|all|free|id,id,…] — show or change the model preset",
+  "/kenari tools [name,name|all|none] — show or choose Kenari server tools (default: none)",
   "/kenari balance — account balance only",
   "/kenari quota — plan and coupon quota only",
   "/kenari help — this text",
   "",
-  "Config: ~/.pi/agent/kenari.json (preset, idrPerUsd, origin)",
+  "Config: ~/.pi/agent/kenari.json (preset, serverTools, idrPerUsd, origin)",
   "Env: KENARI_API_KEY, KENARI_IDR_PER_USD, KENARI_BASE_URL, KENARI_ALLOW_HTTP=1",
 ].join("\n");
 
-const SUBCOMMANDS = ["status", "models", "refresh", "preset", "balance", "quota", "help"];
+const SUBCOMMANDS = ["status", "models", "refresh", "preset", "tools", "balance", "quota", "help"];
 const PRESETS = ["agentic", "all", "free"];
 
 function presetLabel(preset: Preset): string {
@@ -153,6 +156,48 @@ async function handlePreset(runtime: KenariRuntime, ctx: ExtensionCommandContext
   ctx.ui.notify(`Kenari preset set to "${presetLabel(parsed.preset)}": ${runtime.state.models.length} model(s) in ${file}`, "info");
 }
 
+async function handleTools(runtime: KenariRuntime, ctx: ExtensionCommandContext, raw: string): Promise<void> {
+  const value = raw.trim();
+  if (value.length === 0) {
+    const enabled = new Set(runtime.state.config.serverTools);
+    const lines = [
+      `Kenari server tools: ${enabled.size > 0 ? [...enabled].join(", ") : "none (default)"}`,
+      "Available:",
+      ...SERVER_TOOLS.map(
+        (tool) => `  ${enabled.has(tool.name) ? "[on]" : "[off]"} kenari:${tool.name} (${tool.billing}) — ${tool.description}`,
+      ),
+      "Set with: /kenari tools <name,name|all|none>",
+    ];
+    ctx.ui.notify(lines.join("\n"), "info");
+    return;
+  }
+  const parts = value.split(/[,\s]+/).filter((part) => part.length > 0);
+  let names: ServerToolName[];
+  if (parts.length === 1 && parts[0]?.toLowerCase() === "none") {
+    names = [];
+  } else if (parts.length === 1 && parts[0]?.toLowerCase() === "all") {
+    names = [...SERVER_TOOL_NAMES];
+  } else {
+    const invalid: string[] = [];
+    const selected: ServerToolName[] = [];
+    for (const part of parts) {
+      const name = normalizeServerToolName(part);
+      if (name === null) invalid.push(part);
+      else if (!selected.includes(name)) selected.push(name);
+    }
+    if (invalid.length > 0) {
+      ctx.ui.notify(`Kenari server tools: unknown tool(s): ${invalid.join(", ")}. Run /kenari tools to see names.`, "error");
+      return;
+    }
+    names = selected;
+  }
+  const file = await runtime.setServerTools(names);
+  ctx.ui.notify(
+    names.length > 0 ? `Kenari server tools enabled: ${names.join(", ")} (saved to ${file})` : `Kenari server tools disabled (saved to ${file})`,
+    "info",
+  );
+}
+
 async function handleBalance(runtime: KenariRuntime, ctx: ExtensionCommandContext): Promise<void> {
   const keyInfo = await resolveCommandKey(runtime, ctx);
   const gateway = keyInfo ? runtime.gateway(keyInfo.key) : null;
@@ -209,10 +254,16 @@ function completions(prefix: string, runtime: KenariRuntime) {
   }
   const head = trimmed.slice(0, space);
   const rest = trimmed.slice(space + 1);
-  if (head !== "preset" || rest.includes(",")) return null;
-  const ids = runtime.state.models.map((model) => model.id).filter((id) => id.startsWith(rest));
-  const options = [...PRESETS.filter((preset) => preset.startsWith(rest)), ...ids.slice(0, 30)];
-  return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
+  if (head === "preset" && !rest.includes(",")) {
+    const ids = runtime.state.models.map((model) => model.id).filter((id) => id.startsWith(rest));
+    const options = [...PRESETS.filter((preset) => preset.startsWith(rest)), ...ids.slice(0, 30)];
+    return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
+  }
+  if (head === "tools" && !rest.includes(",")) {
+    const options = ["all", "none", ...SERVER_TOOL_NAMES].filter((name) => name.startsWith(rest));
+    return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
+  }
+  return null;
 }
 
 export default function kenariExtension(pi: ExtensionAPI): void {
@@ -243,6 +294,8 @@ export default function kenariExtension(pi: ExtensionAPI): void {
         await handleRefresh(runtime, ctx);
       } else if (head === "preset") {
         await handlePreset(runtime, ctx, rest);
+      } else if (head === "tools") {
+        await handleTools(runtime, ctx, rest);
       } else if (head === "balance") {
         await handleBalance(runtime, ctx);
       } else if (head === "quota") {

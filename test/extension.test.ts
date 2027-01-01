@@ -162,3 +162,44 @@ describe("kenari command credentials", () => {
     }
   });
 });
+
+describe("kenari tools command", () => {
+  test("shows disabled tools by default and persists selections", async () => {
+    const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
+    const tempAgentDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-kenari-tools-ext-"));
+    process.env.PI_CODING_AGENT_DIR = tempAgentDir;
+    try {
+      const { pi, notifications, handlers } = fakePi();
+      kenariExtension(pi);
+      const handler = handlers.get("command:kenari") as (args: string, ctx: unknown) => Promise<void>;
+      assert.ok(handler);
+      const ctx = fakeCtx(notifications);
+
+      await handler("tools", ctx);
+      assert.match(notifications.at(-1)?.message ?? "", /Kenari server tools: none \(default\)/);
+      assert.match(notifications.at(-1)?.message ?? "", /\[off\] kenari:web_search \(paid\)/);
+
+      await handler("tools web_search, kenari:datetime", ctx);
+      assert.equal(notifications.at(-1)?.level, "info");
+      assert.match(notifications.at(-1)?.message ?? "", /enabled: web_search, datetime/);
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tempAgentDir, "kenari.json"), "utf8")).serverTools, ["web_search", "datetime"]);
+
+      await handler("tools all", ctx);
+      assert.match(notifications.at(-1)?.message ?? "", /enabled: web_search, web_fetch, x_search, datetime/);
+
+      await handler("tools none", ctx);
+      assert.match(notifications.at(-1)?.message ?? "", /disabled/);
+
+      await handler("tools bogus", ctx);
+      assert.equal(notifications.at(-1)?.level, "error");
+      assert.match(notifications.at(-1)?.message ?? "", /unknown tool\(s\): bogus/);
+
+      await handler("tools", ctx);
+      assert.match(notifications.at(-1)?.message ?? "", /Kenari server tools: none \(default\)/);
+    } finally {
+      if (originalAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = originalAgentDir;
+      fs.rmSync(tempAgentDir, { recursive: true, force: true });
+    }
+  });
+});

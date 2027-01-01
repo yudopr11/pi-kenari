@@ -1,0 +1,10 @@
+# Project-owned typos allowlist.
+#
+# "kurs-mata-uang" is the literal Kenari server tool name (Indonesian for
+# "currency exchange rate"); typos-lsp tokenizes the hyphenated identifier, so
+# the token "mata" is allowlisted rather than the full name.
+[default.extend-identifiers]
+mata = "mata"
+
+[default.extend-words]
+mata = "mata"
