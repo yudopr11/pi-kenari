@@ -102,6 +102,10 @@ npm run refresh        # update data/snapshot.json from the live gateway (needs 
 
 `npm run refresh` reads the live catalog and writes `data/snapshot.json`.
 
+## Compatibility
+
+This project tracks upstream changes in [kenari-cli](https://github.com/kenarihq/kenari-cli) and [Pi](https://github.com/earendil-works/pi-coding-agent). Backwards compatibility with older versions of either project is not guaranteed; update Pi and `pi-kenari` together.
+
 ## License
 
 MIT
